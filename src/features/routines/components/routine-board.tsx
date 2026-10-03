@@ -1,0 +1,267 @@
+"use client"
+
+import { useState } from "react"
+import { ArrowDown, ArrowUp, CalendarPlus, Pencil, Plus, Repeat, Trash2 } from "lucide-react"
+import { categoryMap, CategoryDot, CategorySelect, EmptyState, Field } from "@/components/shared"
+import { DayPicker } from "@/components/day-picker"
+import { Button } from "@/components/ui/button"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { useAction } from "@/hooks/use-action"
+import { describeDays, formatClock, formatDuration, parseClock } from "@/lib/time"
+import type { Category, Routine, RoutineItem } from "@/lib/types"
+import {
+  addRoutineItem,
+  applyRoutine,
+  createRoutine,
+  deleteRoutine,
+  deleteRoutineItem,
+  moveRoutineItem,
+  updateRoutine,
+  updateRoutineItem,
+} from "../actions"
+
+type Props = { routines: Routine[]; categories: Category[]; today: string; weekStart: number }
+
+export function RoutineBoard({ routines, categories, today, weekStart }: Props) {
+  const [routineDialog, setRoutineDialog] = useState<{ routine?: Routine } | null>(null)
+  const [itemDialog, setItemDialog] = useState<{ routineId: string; item?: RoutineItem } | null>(null)
+  const [applyDialog, setApplyDialog] = useState<Routine | null>(null)
+  const { pending, run } = useAction()
+  const cats = categoryMap(categories)
+
+  return (
+    <>
+      <div className="mb-4 flex justify-end">
+        <Button onClick={() => setRoutineDialog({})}>
+          <Plus />
+          New routine
+        </Button>
+      </div>
+
+      {routines.length === 0 ? (
+        <EmptyState icon={Repeat} title="No routines yet">
+          A routine is a sequence you repeat, like a morning routine of puja, exercise and reading. Apply it to a day and it becomes time blocks.
+        </EmptyState>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {routines.map((routine) => {
+            const total = routine.items.reduce((s, i) => s + i.gapBeforeMin + i.durationMin, 0)
+            let cursor = parseClock(routine.defaultStart)
+            return (
+              <Card key={routine.id}>
+                <CardHeader>
+                  <CardTitle>{routine.name}</CardTitle>
+                  <CardDescription>
+                    {describeDays(routine.daysOfWeek)} · from {routine.defaultStart.slice(0, 5)} · {formatDuration(total)}
+                  </CardDescription>
+                  <CardAction className="flex gap-1">
+                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${routine.name}`} onClick={() => setRoutineDialog({ routine })}>
+                      <Pencil />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Delete ${routine.name}`}
+                      disabled={pending}
+                      onClick={() => {
+                        if (confirm(`Delete routine “${routine.name}”? Blocks already planned from it are kept.`)) run(() => deleteRoutine(routine.id), "Routine deleted")
+                      }}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </CardAction>
+                </CardHeader>
+                <CardContent className="grid gap-3">
+                  <ol className="grid gap-1">
+                    {routine.items.map((item, i) => {
+                      const begin = cursor + item.gapBeforeMin
+                      cursor = begin + item.durationMin
+                      const cat = cats.get(item.categoryId ?? "")
+                      return (
+                        <li key={item.id} className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted/60">
+                          <span className="w-11 shrink-0 text-xs text-muted-foreground tabular-nums">{formatClock(begin)}</span>
+                          <CategoryDot color={cat?.color ?? "#94a3b8"} />
+                          <span className="min-w-0 flex-1 truncate text-sm">{item.title}</span>
+                          <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(item.durationMin)}</span>
+                          <div className="flex opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                            <Button variant="ghost" size="icon-xs" aria-label="Move up" disabled={i === 0 || pending} onClick={() => run(() => moveRoutineItem(item.id, -1))}>
+                              <ArrowUp />
+                            </Button>
+                            <Button variant="ghost" size="icon-xs" aria-label="Move down" disabled={i === routine.items.length - 1 || pending} onClick={() => run(() => moveRoutineItem(item.id, 1))}>
+                              <ArrowDown />
+                            </Button>
+                            <Button variant="ghost" size="icon-xs" aria-label={`Edit ${item.title}`} onClick={() => setItemDialog({ routineId: routine.id, item })}>
+                              <Pencil />
+                            </Button>
+                            <Button variant="ghost" size="icon-xs" aria-label={`Remove ${item.title}`} disabled={pending} onClick={() => run(() => deleteRoutineItem(item.id))}>
+                              <Trash2 />
+                            </Button>
+                          </div>
+                        </li>
+                      )
+                    })}
+                    {routine.items.length === 0 && <li className="px-2 py-2 text-sm text-muted-foreground">No steps yet.</li>}
+                  </ol>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setItemDialog({ routineId: routine.id })}>
+                      <Plus />
+                      Add step
+                    </Button>
+                    <Button size="sm" disabled={routine.items.length === 0} onClick={() => setApplyDialog(routine)}>
+                      <CalendarPlus />
+                      Apply to a day
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
+      )}
+
+      <Dialog open={routineDialog !== null} onOpenChange={(o) => !o && setRoutineDialog(null)}>
+        {routineDialog && (
+          <RoutineForm key={routineDialog.routine?.id ?? "new"} routine={routineDialog.routine} weekStart={weekStart} onDone={() => setRoutineDialog(null)} />
+        )}
+      </Dialog>
+      <Dialog open={itemDialog !== null} onOpenChange={(o) => !o && setItemDialog(null)}>
+        {itemDialog && <ItemForm key={itemDialog.item?.id ?? "new"} {...itemDialog} categories={categories} onDone={() => setItemDialog(null)} />}
+      </Dialog>
+      <Dialog open={applyDialog !== null} onOpenChange={(o) => !o && setApplyDialog(null)}>
+        {applyDialog && <ApplyForm key={applyDialog.id} routine={applyDialog} today={today} onDone={() => setApplyDialog(null)} />}
+      </Dialog>
+    </>
+  )
+}
+
+function RoutineForm({ routine, weekStart, onDone }: { routine?: Routine; weekStart: number; onDone: () => void }) {
+  const [form, setForm] = useState({
+    name: routine?.name ?? "",
+    daysOfWeek: routine?.daysOfWeek ?? [0, 1, 2, 3, 4, 5, 6],
+    defaultStart: routine?.defaultStart.slice(0, 5) ?? "06:00",
+  })
+  const { pending, run } = useAction()
+  return (
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{routine ? "Edit routine" : "New routine"}</DialogTitle>
+      </DialogHeader>
+      <form
+        id="routine-form"
+        className="grid gap-4"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const ok = await run(() => (routine ? updateRoutine(routine.id, form) : createRoutine(form)))
+          if (ok) onDone()
+        }}
+      >
+        <Field label="Name" htmlFor="routine-name">
+          <Input id="routine-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Morning routine" autoFocus required />
+        </Field>
+        <Field label="Usually on">
+          <DayPicker value={form.daysOfWeek} onChange={(daysOfWeek) => setForm({ ...form, daysOfWeek })} weekStart={weekStart} />
+        </Field>
+        <Field label="Usual start time" htmlFor="routine-start">
+          <Input id="routine-start" type="time" value={form.defaultStart} onChange={(e) => setForm({ ...form, defaultStart: e.target.value })} required />
+        </Field>
+      </form>
+      <DialogFooter>
+        <Button variant="outline" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button type="submit" form="routine-form" disabled={pending}>
+          Save
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  )
+}
+
+function ItemForm({ routineId, item, categories, onDone }: { routineId: string; item?: RoutineItem; categories: Category[]; onDone: () => void }) {
+  const [form, setForm] = useState({
+    title: item?.title ?? "",
+    duration: String(item?.durationMin ?? 15),
+    gap: String(item?.gapBeforeMin ?? 0),
+    categoryId: item?.categoryId ?? null,
+  })
+  const { pending, run } = useAction()
+  return (
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{item ? "Edit step" : "Add step"}</DialogTitle>
+      </DialogHeader>
+      <form
+        id="item-form"
+        className="grid gap-4"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const payload = { title: form.title, durationMin: Number(form.duration), gapBeforeMin: Number(form.gap) || 0, categoryId: form.categoryId }
+          const ok = await run(() => (item ? updateRoutineItem(item.id, payload) : addRoutineItem(routineId, payload)))
+          if (ok) onDone()
+        }}
+      >
+        <Field label="Step" htmlFor="item-title">
+          <Input id="item-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Puja" autoFocus required />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Duration (min)" htmlFor="item-dur">
+            <Input id="item-dur" type="number" min={1} max={1440} value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} required />
+          </Field>
+          <Field label="Gap before (min)" htmlFor="item-gap">
+            <Input id="item-gap" type="number" min={0} max={1440} value={form.gap} onChange={(e) => setForm({ ...form, gap: e.target.value })} />
+          </Field>
+        </div>
+        <Field label="Category" htmlFor="item-cat">
+          <CategorySelect id="item-cat" categories={categories} value={form.categoryId} onChange={(categoryId) => setForm({ ...form, categoryId })} />
+        </Field>
+      </form>
+      <DialogFooter>
+        <Button variant="outline" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button type="submit" form="item-form" disabled={pending}>
+          Save
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  )
+}
+
+function ApplyForm({ routine, today, onDone }: { routine: Routine; today: string; onDone: () => void }) {
+  const [date, setDate] = useState(today)
+  const [start, setStart] = useState(routine.defaultStart.slice(0, 5))
+  const { pending, run } = useAction()
+  return (
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>Apply “{routine.name}”</DialogTitle>
+      </DialogHeader>
+      <form
+        id="apply-form"
+        className="grid grid-cols-2 gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const ok = await run(() => applyRoutine(routine.id, date, start), "Routine added to your planner")
+          if (ok) onDone()
+        }}
+      >
+        <Field label="Day" htmlFor="apply-date">
+          <Input id="apply-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </Field>
+        <Field label="Start at" htmlFor="apply-start">
+          <Input id="apply-start" type="time" value={start} onChange={(e) => setStart(e.target.value)} required />
+        </Field>
+      </form>
+      <DialogFooter>
+        <Button variant="outline" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button type="submit" form="apply-form" disabled={pending}>
+          Add {routine.items.length} blocks
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  )
+}

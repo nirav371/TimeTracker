@@ -1,0 +1,111 @@
+// Row shapes as returned by postgres.js with the camel-case transform.
+// `date` columns are "yyyy-MM-dd" strings; `timestamptz` columns are Dates.
+
+export type Settings = {
+  timezone: string
+  weekStart: number
+  dayStartHour: number
+  dayEndHour: number
+  focusMinutes: number
+  shortBreak: number
+  longBreak: number
+}
+
+export type GoalType = "at_least" | "at_most"
+
+export type Category = {
+  id: string
+  name: string
+  color: string
+  goalMinutesPerWeek: number | null
+  goalType: GoalType
+  sortOrder: number
+  archived: boolean
+}
+
+export type TaskStatus = "todo" | "doing" | "done"
+
+export type Task = {
+  id: string
+  title: string
+  notes: string | null
+  categoryId: string | null
+  priority: number
+  status: TaskStatus
+  dueDate: string | null
+  estimateMinutes: number | null
+  completedAt: Date | null
+  createdAt: Date
+}
+
+export type BlockStatus = "planned" | "done" | "partial" | "skipped"
+
+export type TimeBlock = {
+  id: string
+  startsAt: Date
+  endsAt: Date
+  title: string
+  categoryId: string | null
+  taskId: string | null
+  routineId: string | null
+  status: BlockStatus
+  actualMinutes: number | null
+  notes: string | null
+}
+
+export type Habit = {
+  id: string
+  name: string
+  categoryId: string | null
+  color: string
+  daysOfWeek: number[]
+  targetPerDay: number
+  unit: string | null
+  archived: boolean
+  createdAt: Date
+}
+
+export type HabitLog = { habitId: string; date: string; count: number }
+
+export type RoutineItem = {
+  id: string
+  routineId: string
+  title: string
+  gapBeforeMin: number
+  durationMin: number
+  categoryId: string | null
+  sortOrder: number
+}
+
+export type Routine = {
+  id: string
+  name: string
+  daysOfWeek: number[]
+  defaultStart: string // "HH:MM:SS"
+  items: RoutineItem[]
+}
+
+export type FocusKind = "focus" | "break"
+
+export type FocusSession = {
+  id: string
+  taskId: string | null
+  categoryId: string | null
+  startedAt: Date
+  endedAt: Date
+  plannedMinutes: number
+  kind: FocusKind
+  completed: boolean
+}
+
+export type ReviewPeriod = "day" | "week"
+
+export type Review = {
+  id: string
+  period: ReviewPeriod
+  periodStart: string
+  rating: number | null
+  wins: string | null
+  improve: string | null
+  notes: string | null
+}
