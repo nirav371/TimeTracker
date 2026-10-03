@@ -115,7 +115,7 @@ export function TaskList({ tasks, categories, today, tz, openTasks, emptyText = 
                     {task.title}
                   </p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                    {task.priority < 4 && pri && (
+                    {task.priority <= 2 && pri && (
                       <span className={cn("inline-flex items-center gap-1", pri.color)}>
                         <Flag className="size-3" />P{task.priority}
                       </span>

@@ -4,12 +4,11 @@ import { z } from "zod"
 import { getSql } from "@/lib/db"
 import { runAction } from "@/lib/action"
 import { hexColor, id, title } from "@/lib/schemas"
+import { isValidTimeZone } from "@/lib/time"
 
 const settingsInput = z
   .object({
-    timezone: z.string().refine((tz) => Intl.supportedValuesOf("timeZone").includes(tz) || tz === "UTC", {
-      message: "Unknown timezone.",
-    }),
+    timezone: z.string().refine(isValidTimeZone, { message: "Unknown timezone." }),
     weekStart: z.number().int().min(0).max(6),
     dayStartHour: z.number().int().min(0).max(23),
     dayEndHour: z.number().int().min(1).max(24),

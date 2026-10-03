@@ -54,13 +54,13 @@ export default async function PlannerPage({ searchParams }: PageProps<"/planner"
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="icon" aria-label="Previous" render={<Link href={href(addDays(date, -step))} />}>
+        <Button variant="outline" size="icon" aria-label="Previous" nativeButton={false} render={<Link href={href(addDays(date, -step))} />}>
           <ChevronLeft />
         </Button>
-        <Button variant="outline" size="icon" aria-label="Next" render={<Link href={href(addDays(date, step))} />}>
+        <Button variant="outline" size="icon" aria-label="Next" nativeButton={false} render={<Link href={href(addDays(date, step))} />}>
           <ChevronRight />
         </Button>
-        <Button variant="outline" render={<Link href={href(today)} />}>
+        <Button variant="outline" nativeButton={false} render={<Link href={href(today)} />}>
           Today
         </Button>
         <h2 className="ml-2 font-heading text-lg font-medium">{title}</h2>

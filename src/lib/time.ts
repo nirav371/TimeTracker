@@ -142,3 +142,21 @@ export function describeDays(days: number[]): string {
   if (set.size === 2 && set.has(0) && set.has(6)) return "Weekends"
   return [...set].sort().map((d) => WEEKDAY_SHORT[d]).join(", ")
 }
+
+export function isValidTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * IANA zones for a picker. ICU lists some zones only under their old names
+ * (e.g. Asia/Calcutta), so modern aliases and the current choice are added.
+ */
+export function timeZoneOptions(current: string): string[] {
+  const zones = new Set([...Intl.supportedValuesOf("timeZone"), "UTC", "Asia/Kolkata", "Asia/Kathmandu", "Asia/Ho_Chi_Minh", "Europe/Kyiv", current])
+  return [...zones].sort()
+}

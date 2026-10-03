@@ -72,7 +72,7 @@ export default async function TodayPage() {
       <PageHeader title={greeting(minutesOfDay(now, tz))} description={formatDateLabel(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Planned" value={formatDuration(stats.planned)} hint={`${blocks.length} blocks`} />
+        <StatTile label="Planned" value={formatDuration(stats.planned)} hint={`${blocks.length} ${blocks.length === 1 ? "block" : "blocks"}`} />
         <StatTile label="Done so far" value={formatDuration(stats.tracked)} hint={stats.completionPct !== null ? `${stats.completionPct}% of past blocks` : "Mark blocks as you go"} />
         <StatTile label="Focused" value={formatDuration(stats.focus)} hint={`${focus.filter((f) => f.kind === "focus").length} sessions`} />
         <StatTile label="Habits" value={`${habitsMet}/${todaysHabits.length}`} hint="done today" />
@@ -85,7 +85,7 @@ export default async function TodayPage() {
               <CardTitle>Schedule</CardTitle>
               <CardDescription>Tick blocks off as the day goes. That is what fills your insights.</CardDescription>
               <CardAction>
-                <Button variant="ghost" size="sm" render={<Link href="/planner" />}>
+                <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/planner" />}>
                   Planner
                   <ArrowRight />
                 </Button>
@@ -104,7 +104,7 @@ export default async function TodayPage() {
               <CardTitle>Focus on</CardTitle>
               <CardDescription>In progress, due today and overdue.</CardDescription>
               <CardAction>
-                <Button variant="ghost" size="sm" render={<Link href="/tasks" />}>
+                <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/tasks" />}>
                   All tasks
                   <ArrowRight />
                 </Button>
@@ -119,7 +119,7 @@ export default async function TodayPage() {
             <CardHeader>
               <CardTitle>Habits</CardTitle>
               <CardAction>
-                <Button variant="ghost" size="sm" render={<Link href="/habits" />}>
+                <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/habits" />}>
                   Manage
                   <ArrowRight />
                 </Button>
@@ -144,7 +144,7 @@ export default async function TodayPage() {
             </CardContent>
           </Card>
 
-          <Button size="lg" className="h-11" render={<Link href="/focus" />}>
+          <Button size="lg" className="h-11" nativeButton={false} render={<Link href="/focus" />}>
             <Timer />
             Start a focus session
           </Button>

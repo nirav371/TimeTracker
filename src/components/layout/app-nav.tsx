@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Hourglass, Menu, Moon, SunMoon } from "lucide-react"
-import { useTheme } from "next-themes"
+import { THEME_KEY } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,17 +19,21 @@ function useIsActive() {
   return (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 }
 
+// The `dark` class on <html> is set before paint by THEME_SCRIPT in the root
+// layout, so both icons render and CSS picks one: no hydration mismatch.
 function ThemeToggle({ className }: { className?: string }) {
-  const { resolvedTheme, setTheme } = useTheme()
+  function toggle() {
+    const dark = document.documentElement.classList.toggle("dark")
+    try {
+      localStorage.setItem(THEME_KEY, dark ? "dark" : "light")
+    } catch {
+      // Storage blocked: the choice lasts for this page only.
+    }
+  }
   return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      className={className}
-      aria-label="Toggle dark mode"
-      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-    >
-      {resolvedTheme === "dark" ? <SunMoon /> : <Moon />}
+    <Button variant="ghost" size="icon-sm" className={className} aria-label="Toggle dark mode" onClick={toggle}>
+      <Moon className="dark:hidden" />
+      <SunMoon className="hidden dark:block" />
     </Button>
   )
 }
@@ -110,7 +114,7 @@ export function MobileBar() {
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="end" className="min-w-44">
             {more.map(({ href, label, icon: Icon }) => (
-              <DropdownMenuItem key={href} render={<Link href={href} />}>
+              <DropdownMenuItem key={href} nativeButton={false} render={<Link href={href} />}>
                 <Icon />
                 {label}
               </DropdownMenuItem>

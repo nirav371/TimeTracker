@@ -10,7 +10,7 @@ import type { Category, Habit } from "@/lib/types"
 import { createHabit, updateHabit } from "../actions"
 import { DayPicker } from "@/components/day-picker"
 
-const COLORS = ["#10b981", "#0ea5e9", "#6366f1", "#f59e0b", "#ec4899", "#ef4444", "#8b5cf6", "#14b8a6"]
+const COLORS = ["#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948", "#2a78d6", "#eb6834"]
 
 export type HabitDialogState = { habit?: Habit } | null
 

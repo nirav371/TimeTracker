@@ -19,7 +19,7 @@ insert into settings (id) values (1);
 create table categories (
   id                     uuid primary key default gen_random_uuid(),
   name                   text not null check (length(trim(name)) > 0),
-  color                  text not null default '#6366f1',
+  color                  text not null default '#2a78d6',
   goal_minutes_per_week  integer check (goal_minutes_per_week > 0),
   goal_type              text not null default 'at_least' check (goal_type in ('at_least', 'at_most')),
   sort_order             integer not null default 0,
@@ -80,7 +80,7 @@ create table habits (
   id              uuid primary key default gen_random_uuid(),
   name            text not null check (length(trim(name)) > 0),
   category_id     uuid references categories (id) on delete set null,
-  color           text not null default '#10b981',
+  color           text not null default '#1baf7a',
   days_of_week    smallint[] not null default '{0,1,2,3,4,5,6}',
   target_per_day  integer not null default 1 check (target_per_day > 0),
   unit            text,

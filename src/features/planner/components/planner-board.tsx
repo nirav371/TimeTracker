@@ -235,7 +235,11 @@ function BlockCard({
   function start(e: ReactPointerEvent, mode: Drag["mode"]) {
     if (e.button !== 0) return
     e.stopPropagation()
-    ref.current?.setPointerCapture(e.pointerId)
+    try {
+      ref.current?.setPointerCapture(e.pointerId)
+    } catch {
+      // The pointer is already gone (very quick tap); moves still bubble to the card.
+    }
     const colWidth = ref.current?.parentElement?.getBoundingClientRect().width || 1
     drag.current = { mode, x: e.clientX, y: e.clientY, dx: 0, dy: 0, moved: false, colWidth }
   }

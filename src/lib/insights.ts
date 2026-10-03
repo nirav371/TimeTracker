@@ -232,8 +232,10 @@ export function computeInsights(input: InsightsInput): Insights {
       if (start <= lastCounted) {
         for (const d of datesInRange(start, lastCounted)) {
           if (!isScheduled(h.daysOfWeek, d)) continue
+          const done = (counts.get(d) ?? 0) >= h.targetPerDay
+          if (d === today && !done) continue // the day is not over yet
           scheduled += 1
-          if ((counts.get(d) ?? 0) >= h.targetPerDay) met += 1
+          if (done) met += 1
         }
       }
       return { id: h.id, name: h.name, color: h.color, scheduled, met, rate: scheduled ? met / scheduled : null }

@@ -5,6 +5,7 @@ import {
   dayOfWeek,
   endOfMonth,
   formatDuration,
+  isValidTimeZone,
   minutesOfDay,
   rangeBounds,
   splitByDay,
@@ -64,6 +65,13 @@ describe("timezone day math", () => {
     const ny = "America/New_York"
     const { start, end } = rangeBounds("2026-11-01", "2026-11-01", ny) // clocks fall back
     expect((end.getTime() - start.getTime()) / 3_600_000).toBe(25)
+  })
+})
+
+describe("isValidTimeZone", () => {
+  it("accepts modern aliases that ICU does not list", () => {
+    expect(isValidTimeZone("Asia/Kolkata")).toBe(true)
+    expect(isValidTimeZone("Mars/Olympus")).toBe(false)
   })
 })
 

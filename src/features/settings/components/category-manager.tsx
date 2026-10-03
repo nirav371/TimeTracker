@@ -15,7 +15,8 @@ import { createCategory, deleteCategory, moveCategory, setCategoryArchived, upda
 
 type Draft = { name: string; color: string; goalHours: string; goalType: GoalType }
 
-const PALETTE = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#ef4444", "#8b5cf6", "#64748b"]
+// Colorblind-checked categorical order (dataviz reference palette); keep the order.
+const PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948"]
 
 function toDraft(c?: Category): Draft {
   return {

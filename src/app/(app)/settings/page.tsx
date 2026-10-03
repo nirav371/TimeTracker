@@ -7,6 +7,7 @@ import { getSettings, listCategories } from "@/features/settings/queries"
 import { SettingsForm } from "@/features/settings/components/settings-form"
 import { CategoryManager } from "@/features/settings/components/category-manager"
 import { gateConfigured } from "@/lib/gate"
+import { timeZoneOptions } from "@/lib/time"
 import { lock } from "@/app/unlock/actions"
 
 export const metadata: Metadata = { title: "Settings" }
@@ -23,7 +24,7 @@ export default async function SettingsPage() {
             <CardDescription>Timezone decides where each day starts and ends.</CardDescription>
           </CardHeader>
           <CardContent>
-            <SettingsForm settings={settings} timezones={Intl.supportedValuesOf("timeZone")} />
+            <SettingsForm settings={settings} timezones={timeZoneOptions(settings.timezone)} />
           </CardContent>
         </Card>
         <Card>

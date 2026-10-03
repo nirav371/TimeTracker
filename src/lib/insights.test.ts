@@ -139,6 +139,22 @@ describe("computeInsights", () => {
     expect(r.habits[0]).toMatchObject({ scheduled: 3, met: 2 })
   })
 
+  it("does not count an unfinished today as missed", () => {
+    const habit: Habit = {
+      id: "h",
+      name: "Water",
+      categoryId: null,
+      color: "#000",
+      daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+      targetPerDay: 8,
+      unit: null,
+      archived: false,
+      createdAt: at("2026-10-07", 8),
+    }
+    const r = computeInsights(input({ habits: [habit], habitLogs: [{ habitId: "h", date: "2026-10-07", count: 3 }] }))
+    expect(r.habits[0]).toMatchObject({ scheduled: 0, met: 0, rate: null })
+  })
+
   it("compares task estimates against linked block and focus time", () => {
     const r = computeInsights(
       input({
