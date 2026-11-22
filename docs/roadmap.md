@@ -12,6 +12,7 @@ The work is split into subplans done one at a time. Each one ends in something u
 | 2026-11-22 | **Visual direction: clean and minimal.** Every feature, presented cleanly. Everything trackable and configurable to your preferences. Motivating. |
 | 2026-11-22 | Images: Unsplash nature photos, changing with the time of day |
 | 2026-11-22 | Quotes: science, classic philosophy, Indian wisdom, plus your own. They rotate daily, are matched to the page, and can be shuffled. |
+| 2026-11-22 | **Glass themes, black by default.** Midnight (black glass) is the house look. Aurora, Nature (photo behind glass), Daylight and Paper are alternatives, with accent, corners, text size, reduce motion and reduce transparency all configurable. |
 
 ## Rules every subplan follows
 
@@ -24,8 +25,8 @@ The work is split into subplans done one at a time. Each one ends in something u
 | # | Subplan | What you get | Schema | Size |
 |---|---|---|---|---|
 | 0 | **Research** ✅ | The research library (`docs/research/`), the feature catalogue, and checked content: science entries, quotes and photos (`src/content/`). Also a prototype of the clean, minimal direction. | none | M |
-| 1 | Foundations | Settings › **Features** on/off; grouped navigation; **Ctrl/Cmd+K** command palette; a global **+ capture** button. A **command registry** makes every action callable later by AI or voice. | `settings.features jsonb`, `settings.prefs jsonb` | M |
-| 2 | Design system + Dashboard | The clean, minimal look: tokens, typography and app shell. Today becomes a **dashboard of widgets** you can turn on or off and reorder. A **Guide** card suggests what to do next. Adds the **Science page** and "Why this works" notes. | none | L |
+| 1 | **Foundations + theme engine** ✅ | Settings › **Features** on/off with presets; grouped navigation from a registry; **Ctrl/Cmd+K** palette with instant task capture; a global **+ capture** button. A **glass theme engine**: 5 themes, 8 accents, corners, text size and comfort switches, saved per account. See [extending.md](extending.md). | `settings.features jsonb`, `settings.prefs jsonb` | M |
+| 2 | Command registry + Dashboard | First the **command registry**: every action declared once, callable by the palette now and the AI later. Then the Today becomes a **dashboard of widgets** you can turn on or off and reorder. A **Guide** card suggests what to do next. Adds the **Science page** and "Why this works" notes. | none | L |
 | 3 | Photos & quotes | Nature photos by time of day, with photographer credit. Daily quotes matched to the page, a shuffle button, and **your own quotes**. | `quotes` | S |
 | 4 | Capture inbox + simple reminders | Jot down notes and pending work from anywhere, then turn each into a task, block or note. **"Remind me"** dates appear on the dashboard and send a browser notification while the app is open. | `captures` | S |
 | 5 | Priorities | **Important** flag, **Eisenhower matrix**, **Top 3 for today**, and duration nudges based on your own estimate history | `tasks.important`, `day_priorities` | M |
@@ -37,7 +38,7 @@ The work is split into subplans done one at a time. Each one ends in something u
 | 11 | AI assistant + voice | Typed and spoken commands that use the command registry, with confirm and undo | `assistant_log` | L |
 
 **Order constraints:**
-- 1 (command registry) comes before any new actions.
+- 2 starts with the command registry, before the next new actions.
 - 6 (time log) comes before 9 (deep-work meter, best hours).
 - 5 (Top 3) comes before 8 (plan tomorrow).
 - 7 (`cue_time`) comes before 10 (push reminders).

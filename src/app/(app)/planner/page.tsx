@@ -6,13 +6,14 @@ import { SegmentLinks } from "@/components/segment-links"
 import { Button } from "@/components/ui/button"
 import { PlannerBoard } from "@/features/planner/components/planner-board"
 import { listBlocks } from "@/features/planner/queries"
-import { getSettings, listCategories } from "@/features/settings/queries"
+import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
 import { listOpenTasks, listUnscheduledTaskIds } from "@/features/tasks/queries"
 import { addDays, datesInRange, formatDateLabel, isIsoDate, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
 
 export const metadata: Metadata = { title: "Planner" }
 
 export default async function PlannerPage({ searchParams }: PageProps<"/planner">) {
+  await requireFeature("planner")
   const params = await searchParams
   const settings = await getSettings()
   const tz = settings.timezone

@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, Sparkles, Timer } from "lucide-react"
-import { PageHeader, StatTile } from "@/components/shared"
+import { StatTile } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { listFocusSessions } from "@/features/focus/queries"
@@ -9,7 +9,7 @@ import { HabitCheck } from "@/features/habits/components/habit-check"
 import { listHabitLogs, listHabits } from "@/features/habits/queries"
 import { listBlocks } from "@/features/planner/queries"
 import { appliedRoutineIds, listRoutines } from "@/features/routines/queries"
-import { getSettings, listCategories } from "@/features/settings/queries"
+import { getEnabledFeatures, getSettings, listCategories } from "@/features/settings/queries"
 import { TaskList } from "@/features/tasks/components/task-list"
 import { listOpenTasks } from "@/features/tasks/queries"
 import { RoutineSuggestions } from "@/features/today/components/routine-suggestions"
@@ -34,7 +34,8 @@ export default async function TodayPage() {
   const today = todayIn(tz, now)
   const { start, end } = rangeBounds(today, today, tz)
 
-  const [categories, blocks, open, habits, logs, focus, routines, applied] = await Promise.all([
+  const [enabled, categories, blocks, open, habits, logs, focus, routines, applied] = await Promise.all([
+    getEnabledFeatures(),
     listCategories(),
     listBlocks(start, end),
     listOpenTasks(),
@@ -61,21 +62,30 @@ export default async function TodayPage() {
     habitLogs: [],
   }).totals
 
+  const has = (key: (typeof enabled)[number]) => enabled.includes(key)
   const todaysHabits = habits.filter((h) => isScheduled(h.daysOfWeek, today))
   const counts = new Map(logs.map((l) => [l.habitId, l.count]))
   const habitsMet = todaysHabits.filter((h) => (counts.get(h.id) ?? 0) >= h.targetPerDay).length
   const focusTasks = open.filter((t) => t.status === "doing" || (t.dueDate !== null && t.dueDate <= today)).slice(0, 8)
-  const suggestedRoutines = routines.filter((r) => r.items.length > 0 && isScheduled(r.daysOfWeek, today) && !applied.has(r.id))
+  const suggestedRoutines = !has("routines") ? [] : routines.filter((r) => r.items.length > 0 && isScheduled(r.daysOfWeek, today) && !applied.has(r.id))
 
   return (
     <>
-      <PageHeader title={greeting(minutesOfDay(now, tz))} description={formatDateLabel(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} />
+      <header className="mb-7">
+        <p className="text-sm font-medium text-muted-foreground">{formatDateLabel(today, { weekday: "long", day: "numeric", month: "long" })}</p>
+        <h1 className="mt-1 font-heading text-3xl font-semibold tracking-tight md:text-4xl">{greeting(minutesOfDay(now, tz))}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {blocks.length ? `${blocks.length} ${blocks.length === 1 ? "block" : "blocks"} planned` : "Nothing planned yet"}
+          {has("habits") && todaysHabits.length > 0 && ` · ${todaysHabits.length - habitsMet} ${todaysHabits.length - habitsMet === 1 ? "habit" : "habits"} to go`}
+          {focusTasks.length > 0 && ` · ${focusTasks.length} ${focusTasks.length === 1 ? "task" : "tasks"} in focus`}
+        </p>
+      </header>
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Planned" value={formatDuration(stats.planned)} hint={`${blocks.length} ${blocks.length === 1 ? "block" : "blocks"}`} />
         <StatTile label="Done so far" value={formatDuration(stats.tracked)} hint={stats.completionPct !== null ? `${stats.completionPct}% of past blocks` : "Mark blocks as you go"} />
-        <StatTile label="Focused" value={formatDuration(stats.focus)} hint={`${focus.filter((f) => f.kind === "focus").length} sessions`} />
-        <StatTile label="Habits" value={`${habitsMet}/${todaysHabits.length}`} hint="done today" />
+        {has("focus") && <StatTile label="Focused" value={formatDuration(stats.focus)} hint={`${focus.filter((f) => f.kind === "focus").length} sessions`} />}
+        {has("habits") && <StatTile label="Habits" value={`${habitsMet}/${todaysHabits.length}`} hint="done today" />}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -84,12 +94,14 @@ export default async function TodayPage() {
             <CardHeader>
               <CardTitle>Schedule</CardTitle>
               <CardDescription>Tick blocks off as the day goes. That is what fills your insights.</CardDescription>
-              <CardAction>
-                <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/planner" />}>
-                  Planner
-                  <ArrowRight />
-                </Button>
-              </CardAction>
+              {has("planner") && (
+                <CardAction>
+                  <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/planner" />}>
+                    Planner
+                    <ArrowRight />
+                  </Button>
+                </CardAction>
+              )}
             </CardHeader>
             <CardContent className="grid gap-4">
               <RoutineSuggestions routines={suggestedRoutines} today={today} />
@@ -115,6 +127,7 @@ export default async function TodayPage() {
             </CardContent>
           </Card>
 
+          {has("habits") && (
           <Card>
             <CardHeader>
               <CardTitle>Habits</CardTitle>
@@ -143,11 +156,14 @@ export default async function TodayPage() {
               )}
             </CardContent>
           </Card>
+          )}
 
+          {has("focus") && (
           <Button size="lg" className="h-11" nativeButton={false} render={<Link href="/focus" />}>
             <Timer />
             Start a focus session
           </Button>
+          )}
         </div>
       </div>
     </>

@@ -2,12 +2,13 @@ import type { Metadata } from "next"
 import { PageHeader } from "@/components/shared"
 import { RoutineBoard } from "@/features/routines/components/routine-board"
 import { listRoutines } from "@/features/routines/queries"
-import { getSettings, listCategories } from "@/features/settings/queries"
+import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
 import { today } from "@/lib/time"
 
 export const metadata: Metadata = { title: "Routines" }
 
 export default async function RoutinesPage() {
+  await requireFeature("routines")
   const [settings, categories, routines] = await Promise.all([getSettings(), listCategories(), listRoutines()])
   return (
     <>

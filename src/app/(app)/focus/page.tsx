@@ -3,13 +3,14 @@ import { categoryMap, CategoryDot, PageHeader } from "@/components/shared"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { FocusTimerLoader } from "@/features/focus/components/focus-timer-loader"
 import { listFocusSessions } from "@/features/focus/queries"
-import { getSettings, listCategories } from "@/features/settings/queries"
+import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
 import { listOpenTasks } from "@/features/tasks/queries"
 import { formatDuration, formatTime, minutesBetween, rangeBounds, today } from "@/lib/time"
 
 export const metadata: Metadata = { title: "Focus" }
 
 export default async function FocusPage() {
+  await requireFeature("focus")
   const settings = await getSettings()
   const tz = settings.timezone
   const day = today(tz)

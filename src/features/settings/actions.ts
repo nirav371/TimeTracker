@@ -5,6 +5,46 @@ import { getSql } from "@/lib/db"
 import { runAction } from "@/lib/action"
 import { hexColor, id, title } from "@/lib/schemas"
 import { isValidTimeZone } from "@/lib/time"
+import { appearanceInput, type AppearanceInput } from "@/lib/prefs"
+import { isAvailable, isLocked, presetOverrides } from "@/lib/features"
+import { FEATURE_PRESETS, FEATURES, type FeaturePreset } from "@/content/features"
+import { UserError } from "@/lib/action"
+
+/** Switch one feature on or off. Its data is never touched. */
+export async function setFeature(key: string, on: boolean) {
+  return runAction(async () => {
+    const feature = FEATURES.find((f) => f.key === key)
+    if (!feature) throw new UserError("Unknown feature.")
+    if (isLocked(feature)) throw new UserError(`${feature.label} is always on.`)
+    if (!isAvailable(feature)) throw new UserError(`${feature.label} isn't built yet.`)
+    await getSql()`
+      update settings set features = features || jsonb_build_object(${key}::text, ${z.boolean().parse(on)}::boolean), updated_at = now()
+      where id = 1`
+    return null
+  })
+}
+
+export async function applyFeaturePreset(preset: FeaturePreset) {
+  return runAction(async () => {
+    const name = z.enum(Object.keys(FEATURE_PRESETS) as [FeaturePreset, ...FeaturePreset[]]).parse(preset)
+    await getSql()`update settings set features = ${getSql().json(presetOverrides(name))}, updated_at = now() where id = 1`
+    return null
+  })
+}
+
+/** Merge appearance changes into prefs.appearance, keeping every other preference. */
+export async function updateAppearance(input: AppearanceInput) {
+  return runAction(async () => {
+    const changes = appearanceInput.parse(input)
+    const sql = getSql()
+    await sql`
+      update settings
+      set prefs = jsonb_set(prefs, '{appearance}', coalesce(prefs->'appearance', '{}'::jsonb) || ${sql.json(changes)}),
+          updated_at = now()
+      where id = 1`
+    return null
+  })
+}
 
 const settingsInput = z
   .object({

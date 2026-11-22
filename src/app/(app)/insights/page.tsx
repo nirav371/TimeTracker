@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { DailyMeasureChart, DailyTimeChart } from "@/features/insights/components/insights-charts"
 import { loadInsights } from "@/features/insights/queries"
-import { getSettings } from "@/features/settings/queries"
+import { getSettings, requireFeature } from "@/features/settings/queries"
 import { cn } from "@/lib/utils"
 import { addDays, daysBetween, endOfMonth, formatDateLabel, formatDuration, isIsoDate, startOfMonth, startOfWeek, today as todayIn } from "@/lib/time"
 
@@ -29,6 +29,7 @@ type Preset = keyof ReturnType<typeof presets>
 const pct = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`)
 
 export default async function InsightsPage({ searchParams }: PageProps<"/insights">) {
+  await requireFeature("insights")
   const params = await searchParams
   const settings = await getSettings()
   const today = todayIn(settings.timezone)

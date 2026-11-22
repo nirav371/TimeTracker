@@ -1,26 +1,39 @@
-import {
-  CalendarDays,
-  ChartColumn,
-  ListChecks,
-  NotebookPen,
-  Repeat,
-  Settings,
-  Sparkles,
-  Sun,
-  Timer,
-  type LucideIcon,
-} from "lucide-react"
+import { CalendarDays, ChartColumn, ListChecks, NotebookPen, Repeat, Sparkles, Sun, Timer, type LucideIcon } from "lucide-react"
+import type { FeatureKey } from "@/content/features"
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; mobile?: boolean }
+// Navigation registry. Items are grouped by the daily loop (plan → track →
+// reflect) and tied to a feature, so switching a feature off in Settings
+// removes it here. To add a page: create its route, then add one entry.
 
-export const NAV: NavItem[] = [
-  { href: "/today", label: "Today", icon: Sun, mobile: true },
-  { href: "/planner", label: "Planner", icon: CalendarDays, mobile: true },
-  { href: "/tasks", label: "Tasks", icon: ListChecks, mobile: true },
-  { href: "/habits", label: "Habits", icon: Sparkles, mobile: true },
-  { href: "/routines", label: "Routines", icon: Repeat },
-  { href: "/focus", label: "Focus", icon: Timer },
-  { href: "/insights", label: "Insights", icon: ChartColumn },
-  { href: "/review", label: "Review", icon: NotebookPen },
-  { href: "/settings", label: "Settings", icon: Settings },
+export const NAV_GROUPS = ["Plan", "Track", "Reflect"] as const
+export type NavGroup = (typeof NAV_GROUPS)[number]
+
+export type NavItem = {
+  href: string
+  label: string
+  icon: LucideIcon
+  /** Top-level items have no group. */
+  group: NavGroup | null
+  /** Hidden when this feature is off. */
+  feature: FeatureKey
+}
+
+export const NAV: readonly NavItem[] = [
+  { href: "/today", label: "Today", icon: Sun, group: null, feature: "dashboard" },
+  { href: "/planner", label: "Planner", icon: CalendarDays, group: "Plan", feature: "planner" },
+  { href: "/tasks", label: "Tasks", icon: ListChecks, group: "Plan", feature: "tasks" },
+  { href: "/focus", label: "Focus", icon: Timer, group: "Track", feature: "focus" },
+  { href: "/habits", label: "Habits", icon: Sparkles, group: "Track", feature: "habits" },
+  { href: "/routines", label: "Routines", icon: Repeat, group: "Track", feature: "routines" },
+  { href: "/review", label: "Review", icon: NotebookPen, group: "Reflect", feature: "review" },
+  { href: "/insights", label: "Insights", icon: ChartColumn, group: "Reflect", feature: "insights" },
 ]
+
+export function visibleNav(enabled: readonly string[]): NavItem[] {
+  const on = new Set(enabled)
+  return NAV.filter((item) => on.has(item.feature))
+}
+
+export function navGroups(items: NavItem[]): { group: NavGroup; items: NavItem[] }[] {
+  return NAV_GROUPS.map((group) => ({ group, items: items.filter((i) => i.group === group) })).filter((g) => g.items.length > 0)
+}

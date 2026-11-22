@@ -1,0 +1,220 @@
+"use client"
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useRouter } from "next/navigation"
+import { toast } from "sonner"
+import { Check, ListPlus, Palette, Settings2, SlidersHorizontal, Timer, ToggleRight } from "lucide-react"
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandShortcut,
+} from "@/components/ui/command"
+import { useAction } from "@/hooks/use-action"
+import { applyAppearance } from "@/lib/appearance-client"
+import { THEMES, type ThemeChoice } from "@/lib/themes"
+import { createTask } from "@/features/tasks/actions"
+import { updateAppearance } from "@/features/settings/actions"
+import { visibleNav } from "./nav"
+
+export type PhotoCredit = { name: string; profile: string } | null
+
+type ShellState = {
+  enabled: readonly string[]
+  themeChoice: ThemeChoice
+  photoCredit: PhotoCredit
+  openPalette: (mode?: "search" | "capture") => void
+  setTheme: (choice: ThemeChoice) => void
+}
+
+const ShellContext = createContext<ShellState | null>(null)
+
+export function useShell(): ShellState {
+  const ctx = useContext(ShellContext)
+  if (!ctx) throw new Error("useShell must be used inside <ShellProvider>")
+  return ctx
+}
+
+export function ShellProvider({
+  enabled,
+  themeChoice: initialTheme,
+  photoCredit,
+  children,
+}: {
+  enabled: readonly string[]
+  themeChoice: ThemeChoice
+  photoCredit: PhotoCredit
+  children: ReactNode
+}) {
+  const [palette, setPalette] = useState<{ open: boolean; mode: "search" | "capture" }>({ open: false, mode: "search" })
+  const [themeChoice, setThemeChoice] = useState(initialTheme)
+  const { run } = useAction()
+
+  const openPalette = useCallback((mode: "search" | "capture" = "search") => setPalette({ open: true, mode }), [])
+
+  const setTheme = useCallback(
+    (choice: ThemeChoice) => {
+      setThemeChoice(choice)
+      applyAppearance({ theme: choice })
+      run(() => updateAppearance({ theme: choice }))
+    },
+    [run],
+  )
+
+  // Ctrl/⌘ + K opens the palette from anywhere.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault()
+        setPalette((p) => ({ open: !p.open, mode: "search" }))
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+
+  const value = useMemo(
+    () => ({ enabled, themeChoice, photoCredit, openPalette, setTheme }),
+    [enabled, themeChoice, photoCredit, openPalette, setTheme],
+  )
+
+  return (
+    <ShellContext.Provider value={value}>
+      {children}
+      <CommandPalette
+        open={palette.open}
+        mode={palette.mode}
+        onOpenChange={(open) => setPalette((p) => ({ ...p, open }))}
+        enabled={enabled}
+        themeChoice={themeChoice}
+        onTheme={setTheme}
+      />
+    </ShellContext.Provider>
+  )
+}
+
+function CommandPalette({
+  open,
+  mode,
+  onOpenChange,
+  enabled,
+  themeChoice,
+  onTheme,
+}: {
+  open: boolean
+  mode: "search" | "capture"
+  onOpenChange: (open: boolean) => void
+  enabled: readonly string[]
+  themeChoice: ThemeChoice
+  onTheme: (choice: ThemeChoice) => void
+}) {
+  const router = useRouter()
+  const { run } = useAction()
+  const [query, setQuery] = useState("")
+  const nav = visibleNav(enabled)
+  const has = (key: string) => enabled.includes(key)
+  const text = query.trim()
+
+  function close() {
+    onOpenChange(false)
+    setQuery("")
+  }
+
+  function go(href: string) {
+    close()
+    router.push(href)
+  }
+
+  async function addTask() {
+    if (!text) return
+    const title = text
+    close()
+    const ok = await run(() => createTask({ title }))
+    if (ok) toast.success("Added to Tasks", { description: title, action: { label: "Open", onClick: () => router.push("/tasks?view=inbox") } })
+  }
+
+  return (
+    <CommandDialog
+      open={open}
+      onOpenChange={(o) => (o ? onOpenChange(true) : close())}
+      title="Command palette"
+      description="Go anywhere, change the theme, or jot down a task."
+      className="sm:max-w-lg"
+    >
+      <Command className="bg-transparent">
+      <CommandInput
+        value={query}
+        onValueChange={setQuery}
+        placeholder={mode === "capture" ? "Jot down a task, then press Enter…" : "Search, go to, or type a task to add…"}
+      />
+      <CommandList>
+        <CommandEmpty>Type to search, or write a task to capture it.</CommandEmpty>
+
+        {mode === "search" && (
+          <>
+            <CommandGroup heading="Go to">
+              {nav.map(({ href, label, icon: Icon }) => (
+                <CommandItem key={href} value={`go ${label}`} onSelect={() => go(href)}>
+                  <Icon />
+                  {label}
+                </CommandItem>
+              ))}
+              <CommandItem value="go settings preferences" onSelect={() => go("/settings")}>
+                <Settings2 />
+                Settings
+              </CommandItem>
+            </CommandGroup>
+
+            <CommandGroup heading="Do">
+              {has("focus") && (
+                <CommandItem value="start focus session pomodoro" onSelect={() => go("/focus")}>
+                  <Timer />
+                  Start a focus session
+                </CommandItem>
+              )}
+              <CommandItem value="features switch on off customise" onSelect={() => go("/settings?tab=features")}>
+                <ToggleRight />
+                Choose features
+              </CommandItem>
+              <CommandItem value="appearance accent radius text size" onSelect={() => go("/settings?tab=appearance")}>
+                <SlidersHorizontal />
+                Appearance settings
+              </CommandItem>
+            </CommandGroup>
+
+            <CommandGroup heading="Theme">
+              {(["system", ...THEMES.map((t) => t.id)] as ThemeChoice[]).map((id) => {
+                const theme = THEMES.find((t) => t.id === id)
+                return (
+                  <CommandItem key={id} value={`theme ${id} ${theme?.description ?? "follow device"}`} onSelect={() => onTheme(id)}>
+                    <Palette />
+                    {theme ? `${theme.label} theme` : "Match my device"}
+                    {themeChoice === id && <Check className="ml-auto" />}
+                  </CommandItem>
+                )
+              })}
+            </CommandGroup>
+          </>
+        )}
+        {/* Capture sits last and its search value never contains the typed text, so a
+            matching command wins Enter; with no match, Enter captures the text as a task. */}
+        {text && (
+          <CommandGroup heading="Capture" forceMount>
+            <CommandItem forceMount value="capture-new-task" onSelect={addTask}>
+              <ListPlus />
+              <span className="truncate">
+                Add task <span className="font-medium">“{text}”</span>
+              </span>
+              <CommandShortcut>↵</CommandShortcut>
+            </CommandItem>
+          </CommandGroup>
+        )}
+      </CommandList>
+      </Command>
+    </CommandDialog>
+  )
+}

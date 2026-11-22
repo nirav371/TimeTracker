@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { PageHeader } from "@/components/shared"
 import { HabitBoard, type HabitCardData } from "@/features/habits/components/habit-board"
 import { listHabitLogs, listHabits } from "@/features/habits/queries"
-import { getSettings, listCategories } from "@/features/settings/queries"
+import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
 import { habitSince, habitStreaks, isScheduled } from "@/lib/streaks"
 import { addDays, datesInRange, startOfWeek, today as todayIn } from "@/lib/time"
 
@@ -11,6 +11,7 @@ export const metadata: Metadata = { title: "Habits" }
 const WEEKS = 12
 
 export default async function HabitsPage() {
+  await requireFeature("habits")
   const [settings, categories, habits, logs] = await Promise.all([getSettings(), listCategories(), listHabits(true), listHabitLogs()])
   const today = todayIn(settings.timezone)
   const gridStart = addDays(startOfWeek(today, settings.weekStart), -7 * (WEEKS - 1))

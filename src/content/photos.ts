@@ -61,6 +61,24 @@ export const PHOTOS: readonly Photo[] = [
   { id: "ou-j280Bc5o", bucket: "night", src: "https://images.unsplash.com/photo-1635488273673-2bf1cda310a5", page: "https://unsplash.com/photos/ou-j280Bc5o", photographer: "Rishabh Dharmani", profile: "https://unsplash.com/@rishabhdharmani", alt: "Half moon above Himalayan peaks in a blue evening sky", tone: "dark", color: "#2673a6", width: 6016, height: 4016 },
 ]
 
+/** Dawn 5–9, day 9–17, dusk 17–20, night otherwise (local minutes since midnight). */
+export function bucketForMinutes(minutes: number): PhotoBucket {
+  if (minutes >= 5 * 60 && minutes < 9 * 60) return "dawn"
+  if (minutes >= 9 * 60 && minutes < 17 * 60) return "day"
+  if (minutes >= 17 * 60 && minutes < 20 * 60) return "dusk"
+  return "night"
+}
+
+/**
+ * The photo for a moment: the time-of-day bucket picks the set, the calendar
+ * date picks the photo, so it is stable all day and the same on server and client.
+ */
+export function photoForMoment(date: string, minutes: number): Photo {
+  const set = PHOTOS.filter((p) => p.bucket === bucketForMinutes(minutes))
+  const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000)
+  return set[((day % set.length) + set.length) % set.length]
+}
+
 /** A sized, compressed URL for a photo (the CDN picks WebP/AVIF). */
 export function photoUrl(photo: Photo, width: number): string {
   return `${photo.src}?w=${width}&q=75&auto=format&fit=crop`

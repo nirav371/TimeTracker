@@ -16,6 +16,8 @@
 | 12 | **Quotes:** science, philosophy and Indian wisdom from checked sources (public-domain translations where possible), plus your own. They rotate daily and match the page. | Your choice; misattributed quotes are excluded. |
 | 13 | **Feature defaults:** the Balanced preset (all on except Value of time and WOOP). Your own install uses **Everything**. | Defaults shape use (Johnson & Goldstein 2003); you asked for every feature. |
 | 14 | **The Science page shows grades and failed replications** next to the originals. | Honesty; several popular claims didn't hold up (Zeigarnik, three good things, 21 days, ego depletion). |
+| 15 | **Glass themes on a clean, minimal layout.** Midnight (black glass) is the default, and themes switch from the sidebar, the ⌘K palette or Settings. Glass panels keep 4.5:1 text contrast, and *reduce transparency* makes them solid. | Your direction (2026-11-22). Aesthetics shape perceived usability (Tractinsky 2000); contrast and motion follow WCAG 2.2. |
+| 16 | **In ⌘K, matching commands win over capture.** Typing a command's name runs it; anything else becomes a task. | Found in testing: the capture row won Enter even when you typed a theme name. |
 
 ## Quotes left out
 

@@ -8,13 +8,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { loadInsights } from "@/features/insights/queries"
 import { ReviewForm } from "@/features/review/components/review-form"
 import { getReview, listReviews } from "@/features/review/queries"
-import { getSettings } from "@/features/settings/queries"
+import { getSettings, requireFeature } from "@/features/settings/queries"
 import { addDays, formatDateLabel, formatDuration, isIsoDate, startOfWeek, today as todayIn } from "@/lib/time"
 import type { ReviewPeriod } from "@/lib/types"
 
 export const metadata: Metadata = { title: "Review" }
 
 export default async function ReviewPage({ searchParams }: PageProps<"/review">) {
+  await requireFeature("review")
   const params = await searchParams
   const settings = await getSettings()
   const today = todayIn(settings.timezone)
