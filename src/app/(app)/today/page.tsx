@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { LayoutGrid } from "lucide-react"
 import { EmptyState } from "@/components/shared"
 import { DashboardCustomizer } from "@/features/today/components/dashboard-customizer"
+import { getLayout } from "@/features/settings/appearance"
 import { loadToday } from "@/features/today/data"
 import { WIDGET_RENDERERS } from "@/features/today/widgets"
 import { featureLabel } from "@/lib/features"
@@ -22,7 +23,8 @@ const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 
 export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const params = await searchParams
-  const data = await loadToday()
+  const layout = await getLayout()
+  const data = await loadToday(layout)
   const { blocks, habits, habitsMet, focusTasks, widgets, enabled, settings, now, tz, today } = data
   const wide = widgetSpans(widgets)
   const habitsLeft = habits.length - habitsMet
@@ -34,7 +36,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     focusTasks.length > 0 && `${plural(focusTasks.length, "task")} in focus`,
   ].filter(Boolean)
 
-  const slots = arrangeWidgets(settings.prefs.dashboard, enabled).map(({ widget, hidden, available }) => ({
+  const dashboard = settings.prefs.dashboard[layout]
+  const slots = arrangeWidgets(dashboard, enabled, layout).map(({ widget, hidden, available }) => ({
     id: widget.id,
     label: widget.label,
     description: widget.description,
@@ -52,7 +55,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
           <p className="mt-2 text-sm text-muted-foreground">{summary.join(" · ")}</p>
         </div>
         {/* The key remounts the dialog when the palette links here with ?customize=1. */}
-        <DashboardCustomizer key={openFromUrl ? "url" : "page"} slots={slots} defaults={[...WIDGET_IDS]} openFromUrl={openFromUrl} />
+        <DashboardCustomizer key={openFromUrl ? "url" : "page"} device={layout} sizes={dashboard.sizes} slots={slots} defaults={slots.map((s) => s.id).sort((a, b) => WIDGET_IDS.indexOf(a) - WIDGET_IDS.indexOf(b))} openFromUrl={openFromUrl} />
       </header>
 
       {widgets.length === 0 ? (

@@ -1,5 +1,6 @@
 import type { FeatureKey } from "@/content/features"
-import type { DashboardLayout } from "./prefs"
+import type { Layout } from "./layout"
+import type { DashboardLayout, WidgetSize } from "./prefs"
 
 // Dashboard widget registry. Today renders the widgets listed here, in your
 // saved order. To add a widget: add an entry here and its renderer in
@@ -13,8 +14,10 @@ export type WidgetDef = {
   description: string
   /** Hidden while this feature is off; with a list, shown while any of them is on. */
   feature: FeatureKey | readonly FeatureKey[]
-  /** Full rows span both columns on wide screens. */
-  size: "full" | "half"
+  /** Default width on desktop: full rows span both columns. You can change it per widget. */
+  size: WidgetSize
+  /** Only on these designs; all when absent. */
+  devices?: readonly Layout[]
 }
 
 export const WIDGETS = [
@@ -34,7 +37,10 @@ export type Widget = (typeof WIDGETS)[number]
 export type WidgetId = Widget["id"]
 export const WIDGET_IDS = WIDGETS.map((w) => w.id) as readonly WidgetId[]
 
-export type WidgetSlot = { widget: Widget; hidden: boolean; available: boolean }
+/** A widget in one device's arrangement, with its effective width. */
+export type WidgetSlot = { widget: Widget; size: WidgetSize; hidden: boolean; available: boolean }
+/** What Today renders: the widget and its width on this device. */
+export type PlacedWidget = { id: WidgetId; label: string; size: WidgetSize }
 
 /** The feature keys a widget depends on (any one of them is enough). */
 export function widgetFeatures(widget: Pick<WidgetDef, "feature">): readonly FeatureKey[] {
@@ -46,12 +52,14 @@ export function widgetFeatures(widget: Pick<WidgetDef, "feature">): readonly Fea
  * yet slotted in at their registry place: just before the next registry
  * widget you already have. `available` is false while its feature is off.
  */
-export function arrangeWidgets(layout: DashboardLayout, enabled: readonly string[]): WidgetSlot[] {
-  const known = new Map<string, Widget>(WIDGETS.map((w) => [w.id, w]))
+export function arrangeWidgets(layout: DashboardLayout, enabled: readonly string[], device: Layout = "desktop"): WidgetSlot[] {
+  const forDevice = WIDGETS.filter((w: WidgetDef) => !w.devices || w.devices.includes(device))
+  const known = new Map<string, Widget>(forDevice.map((w) => [w.id, w]))
+  const ids = forDevice.map((w) => w.id)
   const order: string[] = [...new Set(layout.order)].filter((id) => known.has(id))
-  WIDGET_IDS.forEach((id, i) => {
+  ids.forEach((id, i) => {
     if (order.includes(id)) return
-    const next = WIDGET_IDS.slice(i + 1).find((later) => order.includes(later))
+    const next = ids.slice(i + 1).find((later) => order.includes(later))
     if (next) order.splice(order.indexOf(next), 0, id)
     else order.push(id)
   })
@@ -59,7 +67,9 @@ export function arrangeWidgets(layout: DashboardLayout, enabled: readonly string
   const on = new Set(enabled)
   return order.map((id) => {
     const widget = known.get(id)!
-    return { widget, hidden: hidden.has(id), available: widgetFeatures(widget).some((f) => on.has(f)) }
+    // The phone stacks every widget full width.
+    const size: WidgetSize = device === "phone" ? "full" : (layout.sizes[id] ?? widget.size)
+    return { widget, size, hidden: hidden.has(id), available: widgetFeatures(widget).some((f) => on.has(f)) }
   })
 }
 
@@ -82,8 +92,8 @@ export function widgetSpans(widgets: readonly Pick<WidgetDef, "size">[]): boolea
 }
 
 /** The widgets Today should render, in order. */
-export function visibleWidgets(layout: DashboardLayout, enabled: readonly string[]): Widget[] {
-  return arrangeWidgets(layout, enabled)
+export function visibleWidgets(layout: DashboardLayout, enabled: readonly string[], device: Layout = "desktop"): PlacedWidget[] {
+  return arrangeWidgets(layout, enabled, device)
     .filter((s) => s.available && !s.hidden)
-    .map((s) => s.widget)
+    .map((s) => ({ id: s.widget.id, label: s.widget.label, size: s.size }))
 }

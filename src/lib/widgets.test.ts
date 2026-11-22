@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { FEATURES } from "@/content/features"
-import { DEFAULT_DASHBOARD, parsePrefs } from "./prefs"
+import { resolveLayout } from "./layout"
+import { DEFAULT_DASHBOARD, parsePrefs, type DashboardLayout } from "./prefs"
 import { arrangeWidgets, visibleWidgets, WIDGET_IDS, widgetFeatures, WIDGETS, widgetSpans } from "./widgets"
 
 const all = FEATURES.map((f) => f.key)
 const ids = (list: { id: string }[]) => list.map((w) => w.id)
+const layout = (p: Partial<DashboardLayout>): DashboardLayout => ({ ...DEFAULT_DASHBOARD, ...p })
 
 describe("widgets", () => {
   it("have unique ids tied to real features", () => {
@@ -18,7 +20,7 @@ describe("widgets", () => {
 
   it("keep the saved order and drop unknown ids", () => {
     const order = ["week", "nope", "tasks", "week"]
-    const got = ids(visibleWidgets({ order, hidden: [] }, all))
+    const got = ids(visibleWidgets(layout({ order }), all))
     expect(got.filter((id) => order.includes(id))).toEqual(["week", "tasks"])
     expect(got).toHaveLength(WIDGETS.length)
     expect(got).not.toContain("nope")
@@ -26,7 +28,7 @@ describe("widgets", () => {
 
   it("slot a widget you have not ordered yet in at its registry place", () => {
     const saved = WIDGET_IDS.filter((id) => id !== "moment").reverse()
-    const got = ids(visibleWidgets({ order: [...saved], hidden: [] }, all))
+    const got = ids(visibleWidgets(layout({ order: [...saved] }), all))
     // "moment" comes just before "guide", its next neighbour in the registry.
     expect(got.indexOf("moment")).toBe(got.indexOf("guide") - 1)
     expect(got.filter((id) => id !== "moment")).toEqual(saved)
@@ -40,12 +42,21 @@ describe("widgets", () => {
   })
 
   it("leave out hidden widgets and widgets whose feature is off", () => {
-    const got = ids(visibleWidgets({ order: [], hidden: ["stats"] }, all.filter((k) => k !== "habits")))
+    const got = ids(visibleWidgets(layout({ hidden: ["stats"] }), all.filter((k) => k !== "habits")))
     expect(got).not.toContain("stats")
     expect(got).not.toContain("habits")
-    const slots = arrangeWidgets({ order: [], hidden: ["stats"] }, all.filter((k) => k !== "habits"))
+    const slots = arrangeWidgets(layout({ hidden: ["stats"] }), all.filter((k) => k !== "habits"))
     expect(slots.find((s) => s.widget.id === "habits")).toMatchObject({ available: false, hidden: false })
     expect(slots.find((s) => s.widget.id === "stats")).toMatchObject({ available: true, hidden: true })
+  })
+
+  it("let you resize a widget on desktop and stack everything full width on the phone", () => {
+    const sizes = { tasks: "full", week: "half" } as const
+    const desktop = visibleWidgets(layout({ sizes }), all, "desktop")
+    expect(desktop.find((w) => w.id === "tasks")?.size).toBe("full")
+    expect(desktop.find((w) => w.id === "week")?.size).toBe("half")
+    expect(desktop.find((w) => w.id === "habits")?.size).toBe("half")
+    expect(visibleWidgets(layout({ sizes }), all, "phone").every((w) => w.size === "full")).toBe(true)
   })
 
   it("widen a half widget left alone in its row", () => {
@@ -55,21 +66,54 @@ describe("widgets", () => {
     expect(widgetSpans([h, h, h, h])).toEqual([false, false, false, false])
     expect(widgetSpans([h, h, h])).toEqual([false, false, true])
   })
+})
 
-  it("read a saved layout forgivingly", () => {
-    expect(parsePrefs({ dashboard: { order: ["tasks"], hidden: "bad" } }).dashboard).toEqual({ order: ["tasks"], hidden: [] })
-    expect(parsePrefs(null).dashboard).toEqual(DEFAULT_DASHBOARD)
+describe("dashboard preferences", () => {
+  it("turn an old single layout into the same layout on both devices", () => {
+    const { dashboard } = parsePrefs({ dashboard: { order: ["week"], hidden: ["stats"] } })
+    expect(dashboard.desktop).toEqual({ order: ["week"], hidden: ["stats"], sizes: {} })
+    expect(dashboard.phone).toEqual(dashboard.desktop)
   })
 
-  it("keep a saved theme when the dashboard group is missing, and the reverse", () => {
+  it("keep phone and desktop separate, and drop invalid widths only", () => {
+    const { dashboard } = parsePrefs({ dashboard: { desktop: { order: ["a"], sizes: { a: "full", b: "huge" } }, phone: { hidden: ["week"] } } })
+    expect(dashboard.desktop).toEqual({ order: ["a"], hidden: [], sizes: { a: "full" } })
+    expect(dashboard.phone).toEqual({ order: [], hidden: ["week"], sizes: {} })
+  })
+
+  it("keep a saved theme when the dashboard group is missing or broken", () => {
     expect(parsePrefs({ appearance: { theme: "paper" } }).appearance.theme).toBe("paper")
-    expect(parsePrefs({ dashboard: { order: ["week"], hidden: [] } }).dashboard.order).toEqual(["week"])
-    expect(parsePrefs({ appearance: 7, dashboard: { order: ["week"] } }).dashboard.order).toEqual(["week"])
+    expect(parsePrefs({ appearance: { theme: "paper" }, dashboard: 7 }).appearance.theme).toBe("paper")
+    expect(parsePrefs({ appearance: 7, dashboard: { order: ["week"] } }).dashboard.desktop.order).toEqual(["week"])
   })
 
   it("read quote collections forgivingly, keeping the canonical order", () => {
     expect(parsePrefs({}).quotes.collections).toEqual(["science", "philosophy", "indian", "mine"])
     expect(parsePrefs({ quotes: { collections: ["mine", "nope", "indian"] } }).quotes.collections).toEqual(["indian", "mine"])
     expect(parsePrefs({ quotes: { collections: "bad" } }).quotes.collections).toHaveLength(4)
+  })
+})
+
+describe("layout", () => {
+  const desktopChrome = { mobileHint: "?0", deviceType: undefined }
+  const androidPhone = { mobileHint: "?1", deviceType: "mobile" }
+  const iPhone = { mobileHint: null, deviceType: "mobile" }
+  const iPad = { mobileHint: null, deviceType: "tablet" }
+
+  it("gives phones the phone design and everything else desktop", () => {
+    expect(resolveLayout("auto", desktopChrome)).toBe("desktop")
+    expect(resolveLayout("auto", androidPhone)).toBe("phone")
+    expect(resolveLayout("auto", iPhone)).toBe("phone")
+    expect(resolveLayout("auto", iPad)).toBe("desktop")
+  })
+
+  it("lets you force either design", () => {
+    expect(resolveLayout("phone", desktopChrome)).toBe("phone")
+    expect(resolveLayout("desktop", androidPhone)).toBe("desktop")
+  })
+
+  it("defaults to auto, with shortcuts and haptics on", () => {
+    expect(parsePrefs({}).appearance).toMatchObject({ layout: "auto", shortcuts: true, haptics: true })
+    expect(parsePrefs({ appearance: { layout: "tablet" } }).appearance.layout).toBe("auto")
   })
 })

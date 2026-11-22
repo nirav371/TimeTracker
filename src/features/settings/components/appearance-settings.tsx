@@ -1,11 +1,13 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Check } from "lucide-react"
 import { useShell } from "@/components/layout/shell"
 import { Switch } from "@/components/ui/switch"
 import { useAction } from "@/hooks/use-action"
 import { applyAppearance } from "@/lib/appearance-client"
+import { LAYOUT_CHOICES } from "@/lib/layout"
 import { RADII, TEXT_SIZES, type Appearance } from "@/lib/prefs"
 import { ACCENTS, getTheme, SYSTEM_THEMES, THEMES, type ThemeChoice, type ThemeDef } from "@/lib/themes"
 import { cn } from "@/lib/utils"
@@ -13,6 +15,7 @@ import { updateAppearance } from "../actions"
 
 const RADIUS_LABEL: Record<(typeof RADII)[number], string> = { sharp: "Sharp", default: "Soft", round: "Round" }
 const TEXT_LABEL: Record<(typeof TEXT_SIZES)[number], string> = { small: "Small", default: "Default", large: "Large" }
+const LAYOUT_LABEL: Record<(typeof LAYOUT_CHOICES)[number], string> = { auto: "Match my device", phone: "Phone", desktop: "Desktop" }
 
 function ThemePreview({ theme }: { theme: ThemeDef }) {
   const p = theme.preview
@@ -80,13 +83,23 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
 
 export function AppearanceSettings({ appearance }: { appearance: Appearance }) {
   const [form, setForm] = useState(appearance)
-  const { setTheme } = useShell()
+  const { setTheme, layout } = useShell()
   const { run } = useAction()
+  const router = useRouter()
 
   function change(patch: Partial<Appearance>) {
     setForm((f) => ({ ...f, ...patch }))
     if (patch.theme) {
       setTheme(patch.theme) // also saves
+      return
+    }
+    if (patch.layout) {
+      // The server renders a different design, so reload it once saved.
+      run(async () => {
+        const result = await updateAppearance(patch)
+        if (result.ok) router.refresh()
+        return result
+      })
       return
     }
     applyAppearance(patch)
@@ -163,6 +176,16 @@ export function AppearanceSettings({ appearance }: { appearance: Appearance }) {
             </button>
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="layout-h" className="grid gap-3">
+        <div>
+          <h2 id="layout-h" className="text-base font-semibold">Layout</h2>
+          <p className="text-sm text-muted-foreground">
+            Phones get a thumb-first design with bottom sheets; computers and tablets get the desktop design. You are using the {layout} design now.
+          </p>
+        </div>
+        <Segmented label="Design" value={form.layout} options={LAYOUT_CHOICES.map((l) => ({ value: l, label: LAYOUT_LABEL[l] }))} onChange={(l) => change({ layout: l })} />
       </section>
 
       <section aria-label="Shape and size" className="flex flex-wrap gap-8">

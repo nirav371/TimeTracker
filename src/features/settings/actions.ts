@@ -4,6 +4,7 @@
 
 import type { z } from "zod"
 import { runCommand } from "@/lib/commands"
+import type { Layout } from "@/lib/layout"
 import type { AppearanceInput, DashboardLayout } from "@/lib/prefs"
 import type { FeaturePreset } from "@/content/features"
 import * as commands from "./commands"
@@ -27,7 +28,7 @@ export async function updateAppearance(input: AppearanceInput) {
   return runCommand(commands.updateAppearance, input)
 }
 
-export async function updateDashboard(layout: DashboardLayout) {
+export async function updateDashboard(layout: DashboardLayout & { device: Layout }) {
   return runCommand(commands.updateDashboard, layout)
 }
 

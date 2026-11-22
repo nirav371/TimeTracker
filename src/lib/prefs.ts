@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { ACCENT_IDS, THEME_CHOICES } from "./themes"
 import { QUOTE_SOURCES, type QuoteSource } from "./quotes"
+import { LAYOUT_CHOICES, type Layout, type LayoutChoice } from "./layout"
 
 // Preferences live in settings.prefs (jsonb). Reading is forgiving: anything
 // missing, unknown or invalid falls back to its default, so old data and new
@@ -18,6 +19,12 @@ export const DEFAULT_APPEARANCE = {
   textSize: "default" as (typeof TEXT_SIZES)[number],
   reduceMotion: false,
   reduceTransparency: false,
+  /** Phone or desktop design; "auto" follows the device. */
+  layout: "auto" as LayoutChoice,
+  /** Single-key shortcuts like "c" for capture (desktop). Off for people who need it (WCAG 2.1.4). */
+  shortcuts: true,
+  /** Light vibrations on check-offs and swipes (phone). */
+  haptics: true,
 }
 
 const choice = <T extends readonly [string, ...string[]]>(values: T, fallback: T[number]) => z.enum(values).catch(fallback)
@@ -30,15 +37,46 @@ const appearanceSchema = z
     textSize: choice(TEXT_SIZES, DEFAULT_APPEARANCE.textSize),
     reduceMotion: z.boolean().catch(DEFAULT_APPEARANCE.reduceMotion),
     reduceTransparency: z.boolean().catch(DEFAULT_APPEARANCE.reduceTransparency),
+    layout: choice(LAYOUT_CHOICES, DEFAULT_APPEARANCE.layout),
+    shortcuts: z.boolean().catch(DEFAULT_APPEARANCE.shortcuts),
+    haptics: z.boolean().catch(DEFAULT_APPEARANCE.haptics),
   })
   .catch(DEFAULT_APPEARANCE)
 
-/** Dashboard layout: widget order and the widgets you hid. New widgets appear automatically. */
-export type DashboardLayout = { order: string[]; hidden: string[] }
-export const DEFAULT_DASHBOARD: DashboardLayout = { order: [], hidden: [] }
+export const WIDGET_SIZES = ["half", "full"] as const
+export type WidgetSize = (typeof WIDGET_SIZES)[number]
+
+/** One device's dashboard: widget order, hidden widgets and (desktop) widths. New widgets appear automatically. */
+export type DashboardLayout = { order: string[]; hidden: string[]; sizes: Record<string, WidgetSize> }
+/** Phone and desktop arrange Today separately. */
+export type Dashboards = Record<Layout, DashboardLayout>
+export const DEFAULT_DASHBOARD: DashboardLayout = { order: [], hidden: [], sizes: {} }
+export const DEFAULT_DASHBOARDS: Dashboards = { desktop: DEFAULT_DASHBOARD, phone: DEFAULT_DASHBOARD }
 
 const idList = z.array(z.string().max(40)).max(50).catch([])
-const dashboardSchema = z.object({ order: idList, hidden: idList }).catch(DEFAULT_DASHBOARD)
+const layoutSchema = z
+  .object({
+    order: idList,
+    hidden: idList,
+    sizes: z
+      .record(z.string().max(40), z.unknown())
+      .transform((all) => Object.fromEntries(Object.entries(all).filter(([, v]) => WIDGET_SIZES.includes(v as WidgetSize))) as Record<string, WidgetSize>)
+      .catch({}),
+  })
+  .catch(DEFAULT_DASHBOARD)
+
+// Before Subplan 3.5 one { order, hidden } served every device; it becomes both.
+const dashboardSchema = z
+  .object({ desktop: z.unknown(), phone: z.unknown(), order: z.unknown(), hidden: z.unknown() })
+  .partial()
+  .transform((v): Dashboards => {
+    if (v.desktop !== undefined || v.phone !== undefined) {
+      return { desktop: layoutSchema.parse(v.desktop ?? {}), phone: layoutSchema.parse(v.phone ?? {}) }
+    }
+    const legacy = layoutSchema.parse({ order: v.order, hidden: v.hidden })
+    return { desktop: legacy, phone: legacy }
+  })
+  .catch(DEFAULT_DASHBOARDS)
 
 /** Which quote collections rotate. "mine" is your own quotes. */
 export type QuotePrefs = { collections: QuoteSource[] }
@@ -65,10 +103,10 @@ export const quotePrefsInput = z.object({
 // on its own and never resets the others.
 const prefsSchema = z
   .object({ appearance: appearanceSchema, dashboard: dashboardSchema, quotes: quotesSchema })
-  .catch({ appearance: DEFAULT_APPEARANCE, dashboard: DEFAULT_DASHBOARD, quotes: DEFAULT_QUOTES })
+  .catch({ appearance: DEFAULT_APPEARANCE, dashboard: DEFAULT_DASHBOARDS, quotes: DEFAULT_QUOTES })
 
 export type Appearance = typeof DEFAULT_APPEARANCE
-export type Prefs = { appearance: Appearance; dashboard: DashboardLayout; quotes: QuotePrefs }
+export type Prefs = { appearance: Appearance; dashboard: Dashboards; quotes: QuotePrefs }
 
 export function parsePrefs(raw: unknown): Prefs {
   return prefsSchema.parse(raw ?? {}) as Prefs
@@ -83,9 +121,21 @@ export const appearanceInput = z
     textSize: z.enum(TEXT_SIZES),
     reduceMotion: z.boolean(),
     reduceTransparency: z.boolean(),
+    layout: z.enum(LAYOUT_CHOICES),
+    shortcuts: z.boolean(),
+    haptics: z.boolean(),
   })
   .partial()
   .strict()
+
+/** Strict input for saving one device's dashboard. */
+export const dashboardInput = (widgetIds: readonly [string, ...string[]]) =>
+  z.object({
+    device: z.enum(["phone", "desktop"]),
+    order: z.array(z.enum(widgetIds)).max(50),
+    hidden: z.array(z.enum(widgetIds)).max(50),
+    sizes: z.record(z.enum(widgetIds), z.enum(WIDGET_SIZES)).default({}),
+  })
 
 export type AppearanceInput = z.input<typeof appearanceInput>
 

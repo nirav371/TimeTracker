@@ -10,11 +10,15 @@ import { Switch } from "@/components/ui/switch"
 import { useAction } from "@/hooks/use-action"
 import { cn } from "@/lib/utils"
 import { updateDashboard } from "@/features/settings/actions"
+import type { Layout } from "@/lib/layout"
+import type { WidgetSize } from "@/lib/prefs"
 
 export type CustomizerSlot = { id: string; label: string; description: string; hidden: boolean; available: boolean; featureLabel: string }
 
 /** Show, hide and reorder the Today widgets. Opens from the header, or with ?customize=1 (the palette uses that). */
-export function DashboardCustomizer({ slots, defaults, openFromUrl = false }: { slots: CustomizerSlot[]; defaults: string[]; openFromUrl?: boolean }) {
+type Props = { device: Layout; sizes: Record<string, WidgetSize>; slots: CustomizerSlot[]; defaults: string[]; openFromUrl?: boolean }
+
+export function DashboardCustomizer({ device, sizes, slots, defaults, openFromUrl = false }: Props) {
   const router = useRouter()
   const [fromUrl, setFromUrl] = useState(openFromUrl)
   const [open, setOpen] = useState(false)
@@ -47,7 +51,7 @@ export function DashboardCustomizer({ slots, defaults, openFromUrl = false }: { 
   }
 
   async function save() {
-    const ok = await run(() => updateDashboard({ order: items.map((s) => s.id), hidden: items.filter((s) => s.hidden).map((s) => s.id) }), "Dashboard saved")
+    const ok = await run(() => updateDashboard({ device, sizes, order: items.map((s) => s.id), hidden: items.filter((s) => s.hidden).map((s) => s.id) }), "Dashboard saved")
     if (ok) changeOpen(false)
   }
 

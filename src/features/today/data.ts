@@ -16,7 +16,8 @@ import { isScheduled } from "@/lib/streaks"
 import type { QuoteItem } from "@/lib/quotes"
 import { addDays, dateKey, minutesBetween, minutesOfDay, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
 import type { Category, FocusSession, Habit, Routine, Task, TimeBlock } from "@/lib/types"
-import { visibleWidgets, type Widget, type WidgetId } from "@/lib/widgets"
+import type { Layout } from "@/lib/layout"
+import { visibleWidgets, type PlacedWidget, type WidgetId } from "@/lib/widgets"
 
 // Everything the Today dashboard shows, loaded in one pass. Data only a
 // hidden widget needs (the week, finished tasks) is skipped.
@@ -27,7 +28,9 @@ export type TodayData = {
   now: Date
   today: string
   enabled: FeatureKey[]
-  widgets: Widget[]
+  /** Phone or desktop design. */
+  layout: Layout
+  widgets: PlacedWidget[]
   categories: Category[]
   blocks: TimeBlock[]
   open: Task[]
@@ -48,7 +51,7 @@ export type TodayData = {
   quotes: QuoteItem[] | null
 }
 
-export async function loadToday(): Promise<TodayData> {
+export async function loadToday(layout: Layout): Promise<TodayData> {
   const settings = await getSettings()
   const tz = settings.timezone
   const now = new Date()
@@ -57,7 +60,7 @@ export async function loadToday(): Promise<TodayData> {
   const { start, end } = rangeBounds(today, today, tz)
   const enabled = await getEnabledFeatures()
   const has = (key: FeatureKey) => enabled.includes(key)
-  const widgets = visibleWidgets(settings.prefs.dashboard, enabled)
+  const widgets = visibleWidgets(settings.prefs.dashboard[layout], enabled, layout)
   const shows = (id: WidgetId) => widgets.some((w) => w.id === id)
   const weekStart = startOfWeek(today, settings.weekStart)
   const bucket = bucketForMinutes(minutesOfDay(now, tz))
@@ -125,6 +128,7 @@ export async function loadToday(): Promise<TodayData> {
     now,
     today,
     enabled,
+    layout,
     widgets,
     categories,
     blocks,

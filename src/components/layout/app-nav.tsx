@@ -160,7 +160,12 @@ export function Sidebar() {
   )
 }
 
-export function MobileBar() {
+/**
+ * The phone navigation: a top bar and a thumb-reach tab bar with the capture
+ * button in the middle. `fallback` hides it on wide screens (the desktop
+ * design uses it only when its window is narrow).
+ */
+export function MobileBar({ fallback = false }: { fallback?: boolean }) {
   const isActive = useIsActive()
   const { enabled, openPalette } = useShell()
   const items = visibleNav(enabled)
@@ -203,7 +208,7 @@ export function MobileBar() {
 
   return (
     <>
-      <header className="glass-surface sticky top-0 z-30 flex h-14 items-center justify-between border-b border-sidebar-border bg-sidebar px-4 md:hidden">
+      <header className={cn("glass-surface sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between border-b border-sidebar-border bg-sidebar px-4 pt-[env(safe-area-inset-top)]", fallback && "md:hidden")}>
         <Logo />
         <div className="flex items-center gap-1">
           <button type="button" aria-label="Search" onClick={() => openPalette("search")} className="flex size-9 items-center justify-center rounded-lg text-sidebar-foreground/80 hover:bg-sidebar-accent">
@@ -218,7 +223,7 @@ export function MobileBar() {
 
       <nav
         aria-label="Main"
-        className="glass-surface fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid grid-flow-col auto-cols-fr items-center gap-1 rounded-2xl border border-sidebar-border bg-sidebar p-1.5 md:hidden"
+        className={cn("glass-surface fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-lg grid-flow-col auto-cols-fr items-center gap-1 rounded-2xl border border-sidebar-border bg-sidebar p-1.5", fallback && "md:hidden")}
       >
         {today && (
           <Link href={today.href} aria-current={isActive(today.href) ? "page" : undefined} className={cn(tab, isActive(today.href) && "text-primary")}>

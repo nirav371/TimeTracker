@@ -16,15 +16,19 @@ import {
 } from "@/components/ui/command"
 import { useAction } from "@/hooks/use-action"
 import { applyAppearance } from "@/lib/appearance-client"
+import type { Layout } from "@/lib/layout"
 import { THEMES, type ThemeChoice } from "@/lib/themes"
 import { createTask } from "@/features/tasks/actions"
 import { updateAppearance } from "@/features/settings/actions"
+import { LayoutContext } from "./layout-context"
 import { visibleNav } from "./nav"
 
 export type PhotoCredit = { name: string; profile: string } | null
 
 type ShellState = {
   enabled: readonly string[]
+  /** Which design this page is rendered in. */
+  layout: Layout
   themeChoice: ThemeChoice
   photoCredit: PhotoCredit
   openPalette: (mode?: "search" | "capture") => void
@@ -41,11 +45,13 @@ export function useShell(): ShellState {
 
 export function ShellProvider({
   enabled,
+  layout,
   themeChoice: initialTheme,
   photoCredit,
   children,
 }: {
   enabled: readonly string[]
+  layout: Layout
   themeChoice: ThemeChoice
   photoCredit: PhotoCredit
   children: ReactNode
@@ -78,12 +84,13 @@ export function ShellProvider({
   }, [])
 
   const value = useMemo(
-    () => ({ enabled, themeChoice, photoCredit, openPalette, setTheme }),
-    [enabled, themeChoice, photoCredit, openPalette, setTheme],
+    () => ({ enabled, layout, themeChoice, photoCredit, openPalette, setTheme }),
+    [enabled, layout, themeChoice, photoCredit, openPalette, setTheme],
   )
 
   return (
     <ShellContext.Provider value={value}>
+      <LayoutContext.Provider value={layout}>
       {children}
       <CommandPalette
         open={palette.open}
@@ -93,6 +100,7 @@ export function ShellProvider({
         themeChoice={themeChoice}
         onTheme={setTheme}
       />
+      </LayoutContext.Provider>
     </ShellContext.Provider>
   )
 }

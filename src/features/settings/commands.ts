@@ -5,7 +5,8 @@ import { UserError } from "@/lib/action"
 import { defineCommand } from "@/lib/commands"
 import { hexColor, id, title } from "@/lib/schemas"
 import { isValidTimeZone } from "@/lib/time"
-import { appearanceInput } from "@/lib/prefs"
+import { appearanceInput, dashboardInput } from "@/lib/prefs"
+import { getSettingsForAction } from "./queries"
 import { isAvailable, isLocked, presetOverrides } from "@/lib/features"
 import { WIDGET_IDS } from "@/lib/widgets"
 import { FEATURE_PRESETS, FEATURES, type FeaturePreset } from "@/content/features"
@@ -87,18 +88,19 @@ export const updateAppearance = defineCommand({
   },
 })
 
-const widgetId = z.enum(WIDGET_IDS as unknown as [string, ...string[]])
-
 export const updateDashboard = defineCommand({
   name: "settings.updateDashboard",
   title: "Arrange the dashboard",
-  description: "Sets the order of Today's widgets and which ones are hidden, by widget id.",
+  description: "Sets, for the phone or the desktop design, the order of Today's widgets, which are hidden, and which are half or full width (desktop), by widget id.",
   kind: "write",
-  input: z.object({ order: z.array(widgetId).max(50), hidden: z.array(widgetId).max(50) }),
-  run: async (layout) => {
+  input: dashboardInput(WIDGET_IDS as unknown as [string, ...string[]]),
+  run: async ({ device, ...layout }) => {
+    // Rewrite both devices so an old single layout is never half-migrated.
+    const { prefs } = await getSettingsForAction()
+    const dashboards = { ...prefs.dashboard, [device]: layout }
     const sql = getSql()
     await sql`
-      update settings set prefs = jsonb_set(prefs, '{dashboard}', ${sql.json(layout)}), updated_at = now()
+      update settings set prefs = jsonb_set(prefs, '{dashboard}', ${sql.json(dashboards)}), updated_at = now()
       where id = 1`
     return null
   },

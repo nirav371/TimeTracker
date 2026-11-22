@@ -20,6 +20,9 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  // Lets the phone design use the whole screen; safe-area padding keeps controls clear of notches.
+  // Pinch-zoom stays allowed (WCAG 1.4.4).
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f4f6fb" },
     { media: "(prefers-color-scheme: dark)", color: "#09090b" },
