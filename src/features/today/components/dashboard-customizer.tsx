@@ -81,7 +81,7 @@ export function DashboardCustomizer({ slots, defaults, openFromUrl = false }: { 
                       s.description
                     ) : (
                       <>
-                        Needs {s.featureLabel}, which is off.{" "}
+                        Turn on {s.featureLabel} to use it.{" "}
                         <Link href="/settings?tab=features" className="underline underline-offset-2 hover:text-foreground">
                           Features
                         </Link>

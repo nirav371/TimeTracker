@@ -1,6 +1,8 @@
 import type { ReactNode } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, Check, CircleCheck, Coffee, Compass, PartyPopper, Sparkles, Timer, Trophy } from "lucide-react"
+import { QuoteRotator } from "@/components/quotes/quote-rotator"
 import { StatTile } from "@/components/shared"
 import { WhyThisWorks } from "@/components/science/why-this-works"
 import { Button } from "@/components/ui/button"
@@ -8,6 +10,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { HabitCheck } from "@/features/habits/components/habit-check"
 import { TaskList } from "@/features/tasks/components/task-list"
 import type { FeatureKey } from "@/content/features"
+import { photoUrl } from "@/content/photos"
 import type { Suggestion } from "@/lib/guide"
 import { blockActualMinutes } from "@/lib/insights"
 import { cn } from "@/lib/utils"
@@ -291,7 +294,43 @@ function WeekWidget({ week, today }: TodayData) {
   )
 }
 
+const UNSPLASH_UTM = "utm_source=timetracker&utm_medium=referral"
+
+function MomentWidget({ photo, quotes }: TodayData) {
+  if (!photo && !quotes) return null
+  if (!photo) {
+    return (
+      <section aria-label="Quote" className="glass-surface rounded-xl bg-card p-5 ring-1 ring-foreground/10 md:p-6">
+        <QuoteRotator deck={quotes!} variant="card" />
+      </section>
+    )
+  }
+  return (
+    <section
+      aria-label={quotes ? "Photo and quote" : "Photo"}
+      className={cn("relative isolate flex flex-col justify-between gap-6 overflow-hidden rounded-xl p-4 ring-1 ring-foreground/10 md:p-5", quotes ? "min-h-56 md:min-h-60" : "min-h-40")}
+      style={{ backgroundColor: photo.color }}
+    >
+      <Image src={photoUrl(photo, 1600)} alt={photo.alt} fill unoptimized priority sizes="(min-width: 1024px) 1100px, 100vw" className="-z-10 object-cover" />
+      {/* Scrim: text stays readable even over bright skies (WCAG 1.4.3). */}
+      <div aria-hidden className={cn("absolute inset-0 -z-10 bg-gradient-to-t", photo.tone === "light" ? "from-black/85 via-black/45 to-black/15" : "from-black/75 via-black/30 to-black/5")} />
+      <p className="self-start rounded-md bg-black/65 px-2 py-1 text-xs text-white backdrop-blur-sm">
+        Photo by{" "}
+        <a href={`${photo.profile}?${UNSPLASH_UTM}`} target="_blank" rel="noreferrer" className="font-medium underline-offset-2 hover:underline">
+          {photo.photographer}
+        </a>{" "}
+        on{" "}
+        <a href={`https://unsplash.com/?${UNSPLASH_UTM}`} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+          Unsplash
+        </a>
+      </p>
+      {quotes && <QuoteRotator deck={quotes} variant="hero" />}
+    </section>
+  )
+}
+
 export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> = {
+  moment: MomentWidget,
   guide: GuideWidget,
   stats: StatsWidget,
   now: NowWidget,

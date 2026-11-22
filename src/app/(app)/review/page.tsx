@@ -11,6 +11,7 @@ import { getReview, listReviews } from "@/features/review/queries"
 import { getSettings, requireFeature } from "@/features/settings/queries"
 import { addDays, formatDateLabel, formatDuration, isIsoDate, startOfWeek, today as todayIn } from "@/lib/time"
 import type { ReviewPeriod } from "@/lib/types"
+import { PageQuote } from "@/components/quotes/page-quote"
 import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Review" }
@@ -123,6 +124,7 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
           </CardContent>
         </Card>
       </div>
+      <PageQuote context="review" />
     </>
   )
 }

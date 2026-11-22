@@ -10,6 +10,7 @@ import { loadInsights } from "@/features/insights/queries"
 import { getSettings, requireFeature } from "@/features/settings/queries"
 import { cn } from "@/lib/utils"
 import { addDays, daysBetween, endOfMonth, formatDateLabel, formatDuration, isIsoDate, startOfMonth, startOfWeek, today as todayIn } from "@/lib/time"
+import { PageQuote } from "@/components/quotes/page-quote"
 import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Insights" }
@@ -307,6 +308,7 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
           </Button>
         ))}
       </div>
+      <PageQuote context="insights" />
     </>
   )
 }

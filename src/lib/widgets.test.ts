@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { FEATURES } from "@/content/features"
 import { DEFAULT_DASHBOARD, parsePrefs } from "./prefs"
-import { arrangeWidgets, visibleWidgets, WIDGET_IDS, WIDGETS, widgetSpans } from "./widgets"
+import { arrangeWidgets, visibleWidgets, WIDGET_IDS, widgetFeatures, WIDGETS, widgetSpans } from "./widgets"
 
 const all = FEATURES.map((f) => f.key)
 const ids = (list: { id: string }[]) => list.map((w) => w.id)
@@ -9,19 +9,34 @@ const ids = (list: { id: string }[]) => list.map((w) => w.id)
 describe("widgets", () => {
   it("have unique ids tied to real features", () => {
     expect(new Set(WIDGET_IDS).size).toBe(WIDGETS.length)
-    for (const w of WIDGETS) expect(all).toContain(w.feature)
+    for (const w of WIDGETS) for (const f of widgetFeatures(w)) expect(all).toContain(f)
   })
 
   it("show every widget in registry order by default", () => {
     expect(ids(visibleWidgets(DEFAULT_DASHBOARD, all))).toEqual([...WIDGET_IDS])
   })
 
-  it("keep the saved order, drop unknown ids and append new widgets", () => {
+  it("keep the saved order and drop unknown ids", () => {
     const order = ["week", "nope", "tasks", "week"]
     const got = ids(visibleWidgets({ order, hidden: [] }, all))
-    expect(got.slice(0, 2)).toEqual(["week", "tasks"])
+    expect(got.filter((id) => order.includes(id))).toEqual(["week", "tasks"])
     expect(got).toHaveLength(WIDGETS.length)
     expect(got).not.toContain("nope")
+  })
+
+  it("slot a widget you have not ordered yet in at its registry place", () => {
+    const saved = WIDGET_IDS.filter((id) => id !== "moment").reverse()
+    const got = ids(visibleWidgets({ order: [...saved], hidden: [] }, all))
+    // "moment" comes just before "guide", its next neighbour in the registry.
+    expect(got.indexOf("moment")).toBe(got.indexOf("guide") - 1)
+    expect(got.filter((id) => id !== "moment")).toEqual(saved)
+  })
+
+  it("show a widget with several features while any of them is on", () => {
+    const on = (keys: string[]) => ids(visibleWidgets(DEFAULT_DASHBOARD, all.filter((k) => !keys.includes(k))))
+    expect(on(["photos"])).toContain("moment")
+    expect(on(["quotes"])).toContain("moment")
+    expect(on(["photos", "quotes"])).not.toContain("moment")
   })
 
   it("leave out hidden widgets and widgets whose feature is off", () => {
@@ -50,5 +65,11 @@ describe("widgets", () => {
     expect(parsePrefs({ appearance: { theme: "paper" } }).appearance.theme).toBe("paper")
     expect(parsePrefs({ dashboard: { order: ["week"], hidden: [] } }).dashboard.order).toEqual(["week"])
     expect(parsePrefs({ appearance: 7, dashboard: { order: ["week"] } }).dashboard.order).toEqual(["week"])
+  })
+
+  it("read quote collections forgivingly, keeping the canonical order", () => {
+    expect(parsePrefs({}).quotes.collections).toEqual(["science", "philosophy", "indian", "mine"])
+    expect(parsePrefs({ quotes: { collections: ["mine", "nope", "indian"] } }).quotes.collections).toEqual(["indian", "mine"])
+    expect(parsePrefs({ quotes: { collections: "bad" } }).quotes.collections).toHaveLength(4)
   })
 })

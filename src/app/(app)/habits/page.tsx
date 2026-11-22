@@ -5,6 +5,7 @@ import { listHabitLogs, listHabits } from "@/features/habits/queries"
 import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
 import { habitSince, habitStreaks, isScheduled } from "@/lib/streaks"
 import { addDays, datesInRange, startOfWeek, today as todayIn } from "@/lib/time"
+import { PageQuote } from "@/components/quotes/page-quote"
 import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Habits" }
@@ -54,6 +55,7 @@ export default async function HabitsPage() {
         today={today}
         weekStart={settings.weekStart}
       />
+      <PageQuote context="habits" />
     </>
   )
 }

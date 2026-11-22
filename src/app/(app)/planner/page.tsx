@@ -9,6 +9,7 @@ import { listBlocks } from "@/features/planner/queries"
 import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
 import { listOpenTasks, listUnscheduledTaskIds } from "@/features/tasks/queries"
 import { addDays, datesInRange, formatDateLabel, isIsoDate, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
+import { PageQuote } from "@/components/quotes/page-quote"
 import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Planner" }
@@ -82,6 +83,7 @@ export default async function PlannerPage({ searchParams }: PageProps<"/planner"
         tasks={open}
         unscheduled={open.filter((t) => unscheduledIds.has(t.id))}
       />
+      <PageQuote context="planner" />
     </>
   )
 }

@@ -6,6 +6,7 @@ import { listFocusSessions } from "@/features/focus/queries"
 import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
 import { listOpenTasks } from "@/features/tasks/queries"
 import { formatDuration, formatTime, minutesBetween, rangeBounds, today } from "@/lib/time"
+import { PageQuote } from "@/components/quotes/page-quote"
 import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Focus" }
@@ -68,6 +69,7 @@ export default async function FocusPage() {
           </CardContent>
         </Card>
       </div>
+      <PageQuote context="focus" />
     </>
   )
 }

@@ -7,6 +7,7 @@ import { TaskList } from "@/features/tasks/components/task-list"
 import { NewTaskButton } from "@/features/tasks/components/new-task-button"
 import { CategoryFilter } from "@/features/tasks/components/category-filter"
 import { today as todayIn } from "@/lib/time"
+import { PageQuote } from "@/components/quotes/page-quote"
 import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Tasks" }
@@ -74,6 +75,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         emptyText={VIEWS[view].empty}
         quickAddDue={view === "done" ? undefined : view === "today" ? today : null}
       />
+      <PageQuote context="tasks" />
     </>
   )
 }

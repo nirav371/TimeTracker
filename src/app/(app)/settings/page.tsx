@@ -3,14 +3,22 @@ import { LockKeyhole } from "lucide-react"
 import { PageHeader } from "@/components/shared"
 import { SegmentLinks } from "@/components/segment-links"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { getSettings, listCategories } from "@/features/settings/queries"
+import Image from "next/image"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { getEnabledFeatures, getSettings, listCategories } from "@/features/settings/queries"
 import { SettingsForm } from "@/features/settings/components/settings-form"
 import { CategoryManager } from "@/features/settings/components/category-manager"
 import { AppearanceSettings } from "@/features/settings/components/appearance-settings"
 import { FeatureSettings } from "@/features/settings/components/feature-settings"
+import { WhyThisWorks } from "@/components/science/why-this-works"
+import { PHOTO_BUCKETS, photoForMoment, photoUrl, type PhotoBucket } from "@/content/photos"
+import { QUOTES } from "@/content/quotes"
+import { QuoteLibrary } from "@/features/quotes/components/quote-library"
+import { QuoteSettings } from "@/features/quotes/components/quote-settings"
+import { listMyQuotes } from "@/features/quotes/queries"
 import { gateConfigured } from "@/lib/gate"
-import { timeZoneOptions } from "@/lib/time"
+import { QUOTE_SOURCES, type QuoteSource } from "@/lib/quotes"
+import { timeZoneOptions, today as todayIn } from "@/lib/time"
 import { lock } from "@/app/unlock/actions"
 
 export const metadata: Metadata = { title: "Settings" }
@@ -20,6 +28,7 @@ const TABS = {
   appearance: { label: "Appearance", description: "Themes, accent colour, shape and comfort." },
   features: { label: "Features", description: "Keep what helps, switch off what doesn't." },
   categories: { label: "Categories", description: "What you spend time on, with weekly goals." },
+  quotes: { label: "Quotes & photos", description: "Daily quotes, your own lines, and the nature photos." },
 } as const
 type Tab = keyof typeof TABS
 
@@ -71,6 +80,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
       {tab === "features" && <FeatureSettings overrides={features} />}
 
+      {tab === "quotes" && <QuotesTab timezone={core.timezone} collections={prefs.quotes.collections} />}
+
       {tab === "categories" && (
         <Card className="max-w-3xl">
           <CardHeader>
@@ -83,5 +94,74 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </Card>
       )}
     </>
+  )
+}
+
+const BUCKET_LABEL: Record<PhotoBucket, { label: string; hours: string; minute: number }> = {
+  dawn: { label: "Dawn", hours: "5–9", minute: 6 * 60 },
+  day: { label: "Day", hours: "9–17", minute: 12 * 60 },
+  dusk: { label: "Dusk", hours: "17–20", minute: 18 * 60 },
+  night: { label: "Night", hours: "20–5", minute: 22 * 60 },
+}
+
+async function QuotesTab({ timezone, collections }: { timezone: string; collections: QuoteSource[] }) {
+  const enabled = await getEnabledFeatures()
+  const quotesOn = enabled.includes("quotes")
+  const date = todayIn(timezone)
+  const mine = quotesOn ? await listMyQuotes() : []
+  const counts = Object.fromEntries(
+    QUOTE_SOURCES.map((s) => [s, s === "mine" ? mine.length : QUOTES.filter((q) => q.collection === s).length]),
+  ) as Record<QuoteSource, number>
+
+  return (
+    <div className="grid gap-6">
+      {quotesOn ? (
+        <QuoteSettings collections={collections} counts={counts} quotes={mine} />
+      ) : (
+        <Card className="max-w-3xl">
+          <CardHeader>
+            <CardTitle>Quotes are off</CardTitle>
+            <CardDescription>Turn on Quotes in Settings › Features to see a daily quote and add your own.</CardDescription>
+          </CardHeader>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Nature photos</CardTitle>
+          <CardDescription>
+            {enabled.includes("photos")
+              ? "Today's photo follows the time of day and changes daily. 20 free-licence Unsplash photos, always shown with the photographer's name."
+              : "Nature photos are off. Turn them on in Settings › Features."}
+          </CardDescription>
+          <CardAction>
+            <WhyThisWorks ids={["berman-2008-nature-cognition", "lee-2015-green-micro-break"]} />
+          </CardAction>
+        </CardHeader>
+        <CardContent>
+          <ul aria-label="Today's photos" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {PHOTO_BUCKETS.map((bucket) => {
+              const photo = photoForMoment(date, BUCKET_LABEL[bucket].minute)
+              return (
+                <li key={bucket} className="grid gap-1.5">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-lg ring-1 ring-foreground/10" style={{ backgroundColor: photo.color }}>
+                    <Image src={photoUrl(photo, 480)} alt={photo.alt} fill unoptimized sizes="240px" className="object-cover" />
+                  </div>
+                  <p className="text-xs">
+                    <span className="font-medium">{BUCKET_LABEL[bucket].label}</span>{" "}
+                    <span className="text-muted-foreground">{BUCKET_LABEL[bucket].hours}</span>
+                  </p>
+                  <a href={`${photo.profile}?utm_source=timetracker&utm_medium=referral`} target="_blank" rel="noreferrer" className="truncate text-xs text-muted-foreground hover:text-foreground">
+                    {photo.photographer} / Unsplash
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </CardContent>
+      </Card>
+
+      {quotesOn && <QuoteLibrary />}
+    </div>
   )
 }

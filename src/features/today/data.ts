@@ -1,9 +1,11 @@
 import "server-only"
 import type { FeatureKey } from "@/content/features"
+import { bucketForMinutes, photoForMoment, type Photo } from "@/content/photos"
 import { listFocusSessions } from "@/features/focus/queries"
 import { listHabitLogs, listHabits } from "@/features/habits/queries"
 import { loadInsights, type InsightsReport } from "@/features/insights/queries"
 import { listBlocks } from "@/features/planner/queries"
+import { loadQuoteDeck } from "@/features/quotes/queries"
 import { getReview } from "@/features/review/queries"
 import { appliedRoutineIds, listRoutines } from "@/features/routines/queries"
 import { getEnabledFeatures, getSettings, listCategories, type AppSettings } from "@/features/settings/queries"
@@ -11,7 +13,8 @@ import { listDoneTasks, listOpenTasks } from "@/features/tasks/queries"
 import { guide, type Suggestion } from "@/lib/guide"
 import { computeInsights, type Insights } from "@/lib/insights"
 import { isScheduled } from "@/lib/streaks"
-import { addDays, dateKey, minutesBetween, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
+import type { QuoteItem } from "@/lib/quotes"
+import { addDays, dateKey, minutesBetween, minutesOfDay, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
 import type { Category, FocusSession, Habit, Routine, Task, TimeBlock } from "@/lib/types"
 import { visibleWidgets, type Widget, type WidgetId } from "@/lib/widgets"
 
@@ -39,6 +42,10 @@ export type TodayData = {
   totals: Insights["totals"]
   suggestions: Suggestion[]
   week: InsightsReport | null
+  /** The time-of-day photo, while Nature photos is on and the Photo & quote widget shows. */
+  photo: Photo | null
+  /** Quote of the moment plus a few more for shuffling, while Quotes is on. */
+  quotes: QuoteItem[] | null
 }
 
 export async function loadToday(): Promise<TodayData> {
@@ -53,8 +60,9 @@ export async function loadToday(): Promise<TodayData> {
   const widgets = visibleWidgets(settings.prefs.dashboard, enabled)
   const shows = (id: WidgetId) => widgets.some((w) => w.id === id)
   const weekStart = startOfWeek(today, settings.weekStart)
+  const bucket = bucketForMinutes(minutesOfDay(now, tz))
 
-  const [categories, blocks, open, allHabits, logs, focus, routines, applied, review, done, week] = await Promise.all([
+  const [categories, blocks, open, allHabits, logs, focus, routines, applied, review, done, week, quotes] = await Promise.all([
     listCategories(),
     listBlocks(start, end),
     listOpenTasks(),
@@ -66,6 +74,7 @@ export async function loadToday(): Promise<TodayData> {
     has("review") && shows("guide") ? getReview("day", today) : Promise.resolve(null),
     shows("wins") ? listDoneTasks(50) : Promise.resolve([]),
     shows("week") ? loadInsights(weekStart, addDays(weekStart, 6)) : Promise.resolve(null),
+    shows("moment") ? loadQuoteDeck(bucket) : Promise.resolve(null),
   ])
 
   const totals = computeInsights({
@@ -131,5 +140,7 @@ export async function loadToday(): Promise<TodayData> {
     totals,
     suggestions,
     week,
+    photo: shows("moment") && has("photos") ? photoForMoment(today, minutesOfDay(now, tz)) : null,
+    quotes,
   }
 }

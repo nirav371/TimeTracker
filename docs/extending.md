@@ -81,6 +81,17 @@ The Guide card on Today runs plain rules over today's data ([`src/lib/guide.ts`]
 
 Word suggestions as invitations, never as scolding: "Pick one and give it a time, or let it go", not "You failed to…".
 
+## Add a quote to the library
+
+1. Check the exact wording against the source text itself: a public-domain book (Project Gutenberg, Wikisource), a scan, or a sourced Wikiquote entry. Leave out anything that is only "attributed".
+2. Add it to `QUOTES` in [`src/content/quotes.ts`](../src/content/quotes.ts) with the work, year, translator, `collection`, `tags` and the `source` URL you checked.
+
+The `tags` decide where it shows: each page has its own topics in `CONTEXT_TAGS` ([`src/lib/quotes.ts`](../src/lib/quotes.ts)). On Today the topics follow the time of day, like the photo. Your own quotes are added in Settings › Quotes & photos and need no code.
+
+## Add a quote to a page
+
+Put `<PageQuote context="…" />` from [`src/components/quotes/page-quote.tsx`](../src/components/quotes/page-quote.tsx) at the end of the page. For a new kind of page, add its context and topics to `PAGE_CONTEXTS` and `CONTEXT_TAGS` in [`src/lib/quotes.ts`](../src/lib/quotes.ts). The quote changes daily, the shuffle button steps through the next few, and it hides itself while Quotes is off.
+
 ## Add a "Why this works" note
 
 Put `<WhyThisWorks ids={["science-entry-id", …]} />` from [`src/components/science/why-this-works.tsx`](../src/components/science/why-this-works.tsx) anywhere in a server component, usually a page header's `actions`. It opens a popover with each finding, its evidence grade and a link to the Science page. It hides itself while the Science feature is off, and only the named entries are sent to the browser. A test fails if any id does not exist in [`src/content/science.ts`](../src/content/science.ts).

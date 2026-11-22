@@ -1,9 +1,9 @@
-// Quotes that rotate on Today and other pages (Subplan 3 builds the rotation).
+// Quotes that rotate on Today and other pages (rotation: src/lib/quotes.ts).
 // Every quote was checked word for word against its source text: public-domain
 // books on Project Gutenberg or Wikisource, the 1886 Tirukkural scan, or a
 // sourced Wikiquote entry for modern authors. Misattributed popular quotes were
-// rejected (see docs/research/decisions.md). Your own quotes will live in the
-// database and join this list.
+// rejected (see docs/research/decisions.md). Your own quotes live in the
+// `quotes` table and join this list.
 
 export const QUOTE_COLLECTIONS = ["science", "philosophy", "indian"] as const
 export type QuoteCollection = (typeof QUOTE_COLLECTIONS)[number]

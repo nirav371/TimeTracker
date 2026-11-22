@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Check, LayoutGrid, ListPlus, Palette, Settings2, SlidersHorizontal, Timer, ToggleRight } from "lucide-react"
+import { Check, LayoutGrid, ListPlus, Palette, Quote, Settings2, SlidersHorizontal, Timer, ToggleRight } from "lucide-react"
 import {
   Command,
   CommandDialog,
@@ -180,6 +180,12 @@ function CommandPalette({
                 <CommandItem value="customize dashboard widgets today layout" onSelect={() => go("/today?customize=1")}>
                   <LayoutGrid />
                   Customize dashboard
+                </CommandItem>
+              )}
+              {(has("quotes") || has("photos")) && (
+                <CommandItem value="quotes my own add quote photos collections" onSelect={() => go("/settings?tab=quotes")}>
+                  <Quote />
+                  Quotes & photos
                 </CommandItem>
               )}
               <CommandItem value="features switch on off customise" onSelect={() => go("/settings?tab=features")}>

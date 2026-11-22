@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { ACCENT_IDS, THEME_CHOICES } from "./themes"
+import { QUOTE_SOURCES, type QuoteSource } from "./quotes"
 
 // Preferences live in settings.prefs (jsonb). Reading is forgiving: anything
 // missing, unknown or invalid falls back to its default, so old data and new
@@ -39,14 +40,35 @@ export const DEFAULT_DASHBOARD: DashboardLayout = { order: [], hidden: [] }
 const idList = z.array(z.string().max(40)).max(50).catch([])
 const dashboardSchema = z.object({ order: idList, hidden: idList }).catch(DEFAULT_DASHBOARD)
 
+/** Which quote collections rotate. "mine" is your own quotes. */
+export type QuotePrefs = { collections: QuoteSource[] }
+export const DEFAULT_QUOTES: QuotePrefs = { collections: [...QUOTE_SOURCES] }
+
+const quotesSchema = z
+  .object({
+    collections: z
+      .array(z.string())
+      .transform((list) => QUOTE_SOURCES.filter((s) => list.includes(s)))
+      .catch(DEFAULT_QUOTES.collections),
+  })
+  .catch(DEFAULT_QUOTES)
+
+/** Strict input for saving which collections rotate. */
+export const quotePrefsInput = z.object({
+  collections: z
+    .array(z.enum(QUOTE_SOURCES))
+    .min(1, { message: "Keep at least one collection, or switch Quotes off in Settings › Features." })
+    .transform((list) => QUOTE_SOURCES.filter((s) => list.includes(s))),
+})
+
 // Each group carries its own .catch(), so a missing or broken group falls back
 // on its own and never resets the others.
 const prefsSchema = z
-  .object({ appearance: appearanceSchema, dashboard: dashboardSchema })
-  .catch({ appearance: DEFAULT_APPEARANCE, dashboard: DEFAULT_DASHBOARD })
+  .object({ appearance: appearanceSchema, dashboard: dashboardSchema, quotes: quotesSchema })
+  .catch({ appearance: DEFAULT_APPEARANCE, dashboard: DEFAULT_DASHBOARD, quotes: DEFAULT_QUOTES })
 
 export type Appearance = typeof DEFAULT_APPEARANCE
-export type Prefs = { appearance: Appearance; dashboard: DashboardLayout }
+export type Prefs = { appearance: Appearance; dashboard: DashboardLayout; quotes: QuotePrefs }
 
 export function parsePrefs(raw: unknown): Prefs {
   return prefsSchema.parse(raw ?? {}) as Prefs

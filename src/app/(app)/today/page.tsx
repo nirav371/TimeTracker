@@ -7,7 +7,7 @@ import { WIDGET_RENDERERS } from "@/features/today/widgets"
 import { featureLabel } from "@/lib/features"
 import { cn } from "@/lib/utils"
 import { formatDateLabel, minutesOfDay } from "@/lib/time"
-import { arrangeWidgets, WIDGET_IDS, widgetSpans } from "@/lib/widgets"
+import { arrangeWidgets, WIDGET_IDS, widgetFeatures, widgetSpans } from "@/lib/widgets"
 
 export const metadata: Metadata = { title: "Today" }
 
@@ -40,7 +40,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     description: widget.description,
     hidden,
     available,
-    featureLabel: featureLabel(widget.feature),
+    featureLabel: widgetFeatures(widget).map(featureLabel).join(" or "),
   }))
 
   return (

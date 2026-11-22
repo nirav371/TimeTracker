@@ -1,6 +1,7 @@
 import "server-only"
 import { z } from "zod"
 import { FOCUS_COMMANDS } from "@/features/focus/commands"
+import { QUOTE_COMMANDS } from "@/features/quotes/commands"
 import { HABIT_COMMANDS } from "@/features/habits/commands"
 import { PLANNER_COMMANDS } from "@/features/planner/commands"
 import { REVIEW_COMMANDS } from "@/features/review/commands"
@@ -20,6 +21,7 @@ export const COMMANDS: readonly Command[] = [
   ...FOCUS_COMMANDS,
   ...REVIEW_COMMANDS,
   ...SETTINGS_COMMANDS,
+  ...QUOTE_COMMANDS,
 ] as readonly Command[]
 
 export function getCommand(name: string): Command | undefined {

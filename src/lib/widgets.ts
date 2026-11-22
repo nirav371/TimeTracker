@@ -3,21 +3,22 @@ import type { DashboardLayout } from "./prefs"
 
 // Dashboard widget registry. Today renders the widgets listed here, in your
 // saved order. To add a widget: add an entry here and its renderer in
-// src/features/today/widgets.tsx. New widgets show up for everyone
-// automatically (after the ones already ordered) unless they hide them.
+// src/features/today/widgets.tsx. A new widget shows up for everyone
+// automatically, at its place in this list, unless they hide it.
 // The default order pairs half-width widgets of similar height side by side.
 
 export type WidgetDef = {
   id: string
   label: string
   description: string
-  /** Hidden while this feature is switched off. */
-  feature: FeatureKey
+  /** Hidden while this feature is off; with a list, shown while any of them is on. */
+  feature: FeatureKey | readonly FeatureKey[]
   /** Full rows span both columns on wide screens. */
   size: "full" | "half"
 }
 
 export const WIDGETS = [
+  { id: "moment", label: "Photo & quote", description: "A nature photo for the time of day, with a quote to match.", feature: ["photos", "quotes"], size: "full" },
   { id: "guide", label: "Guide", description: "One suggestion for what to do next, with the research behind it.", feature: "guide", size: "full" },
   { id: "stats", label: "Today at a glance", description: "Planned, done, focused and habits, as numbers.", feature: "dashboard", size: "full" },
   { id: "now", label: "Now & next", description: "What you planned for right now and what comes after.", feature: "dashboard", size: "half" },
@@ -35,19 +36,30 @@ export const WIDGET_IDS = WIDGETS.map((w) => w.id) as readonly WidgetId[]
 
 export type WidgetSlot = { widget: Widget; hidden: boolean; available: boolean }
 
+/** The feature keys a widget depends on (any one of them is enough). */
+export function widgetFeatures(widget: Pick<WidgetDef, "feature">): readonly FeatureKey[] {
+  return typeof widget.feature === "string" ? [widget.feature] : widget.feature
+}
+
 /**
- * Your saved order first (unknown ids dropped), then any widgets you have not
- * ordered yet in registry order. `available` is false when its feature is off.
+ * Your saved order (unknown ids dropped), with widgets you have not ordered
+ * yet slotted in at their registry place: just before the next registry
+ * widget you already have. `available` is false while its feature is off.
  */
 export function arrangeWidgets(layout: DashboardLayout, enabled: readonly string[]): WidgetSlot[] {
   const known = new Map<string, Widget>(WIDGETS.map((w) => [w.id, w]))
-  const ordered = [...new Set(layout.order)].filter((id) => known.has(id))
-  const rest = WIDGET_IDS.filter((id) => !ordered.includes(id))
+  const order: string[] = [...new Set(layout.order)].filter((id) => known.has(id))
+  WIDGET_IDS.forEach((id, i) => {
+    if (order.includes(id)) return
+    const next = WIDGET_IDS.slice(i + 1).find((later) => order.includes(later))
+    if (next) order.splice(order.indexOf(next), 0, id)
+    else order.push(id)
+  })
   const hidden = new Set(layout.hidden)
   const on = new Set(enabled)
-  return [...ordered, ...rest].map((id) => {
+  return order.map((id) => {
     const widget = known.get(id)!
-    return { widget, hidden: hidden.has(id), available: on.has(widget.feature) }
+    return { widget, hidden: hidden.has(id), available: widgetFeatures(widget).some((f) => on.has(f)) }
   })
 }
 
