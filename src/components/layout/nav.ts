@@ -1,4 +1,4 @@
-import { CalendarDays, ChartColumn, ListChecks, NotebookPen, Repeat, Sparkles, Sun, Timer, type LucideIcon } from "lucide-react"
+import { CalendarDays, ChartColumn, FlaskConical, ListChecks, NotebookPen, Repeat, Sparkles, Sun, Timer, type LucideIcon } from "lucide-react"
 import type { FeatureKey } from "@/content/features"
 
 // Navigation registry. Items are grouped by the daily loop (plan → track →
@@ -12,8 +12,8 @@ export type NavItem = {
   href: string
   label: string
   icon: LucideIcon
-  /** Top-level items have no group. */
-  group: NavGroup | null
+  /** Top-level items have no group; "footer" items sit beside Settings. */
+  group: NavGroup | null | "footer"
   /** Hidden when this feature is off. */
   feature: FeatureKey
 }
@@ -27,6 +27,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/routines", label: "Routines", icon: Repeat, group: "Track", feature: "routines" },
   { href: "/review", label: "Review", icon: NotebookPen, group: "Reflect", feature: "review" },
   { href: "/insights", label: "Insights", icon: ChartColumn, group: "Reflect", feature: "insights" },
+  { href: "/science", label: "Science", icon: FlaskConical, group: "footer", feature: "science" },
 ]
 
 export function visibleNav(enabled: readonly string[]): NavItem[] {

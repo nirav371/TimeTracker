@@ -9,6 +9,7 @@ import { listBlocks } from "@/features/planner/queries"
 import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
 import { listOpenTasks, listUnscheduledTaskIds } from "@/features/tasks/queries"
 import { addDays, datesInRange, formatDateLabel, isIsoDate, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
+import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Planner" }
 
@@ -46,12 +47,15 @@ export default async function PlannerPage({ searchParams }: PageProps<"/planner"
         title="Planner"
         description="Click an empty slot to add a block. Drag to move, drag the bottom edge to resize."
         actions={
-          <SegmentLinks
-            items={[
-              { href: href(date, "day"), label: "Day", active: view === "day" },
-              { href: href(date, "week"), label: "Week", active: view === "week" },
-            ]}
-          />
+          <>
+            <WhyThisWorks ids={["buehler-1994-planning-fallacy", "gollwitzer-sheeran-2006-ii-meta", "schmidt-2007-time-of-day"]} />
+            <SegmentLinks
+              items={[
+                { href: href(date, "day"), label: "Day", active: view === "day" },
+                { href: href(date, "week"), label: "Week", active: view === "week" },
+              ]}
+            />
+          </>
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">

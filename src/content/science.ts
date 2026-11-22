@@ -8,13 +8,8 @@
 
 import type { FeatureKey } from "./features"
 
-export type Evidence = "A" | "B" | "C"
-
-export const EVIDENCE_LABEL: Record<Evidence, string> = {
-  A: "Strong: meta-analysis or replicated",
-  B: "Good: solid peer-reviewed studies",
-  C: "Tentative: single, small or contested",
-}
+import type { Evidence } from "./evidence"
+export { EVIDENCE_LABEL, type Evidence } from "./evidence"
 
 export type Topic =
   | "time-management"

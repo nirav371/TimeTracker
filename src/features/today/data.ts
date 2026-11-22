@@ -1,0 +1,135 @@
+import "server-only"
+import type { FeatureKey } from "@/content/features"
+import { listFocusSessions } from "@/features/focus/queries"
+import { listHabitLogs, listHabits } from "@/features/habits/queries"
+import { loadInsights, type InsightsReport } from "@/features/insights/queries"
+import { listBlocks } from "@/features/planner/queries"
+import { getReview } from "@/features/review/queries"
+import { appliedRoutineIds, listRoutines } from "@/features/routines/queries"
+import { getEnabledFeatures, getSettings, listCategories, type AppSettings } from "@/features/settings/queries"
+import { listDoneTasks, listOpenTasks } from "@/features/tasks/queries"
+import { guide, type Suggestion } from "@/lib/guide"
+import { computeInsights, type Insights } from "@/lib/insights"
+import { isScheduled } from "@/lib/streaks"
+import { addDays, dateKey, minutesBetween, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
+import type { Category, FocusSession, Habit, Routine, Task, TimeBlock } from "@/lib/types"
+import { visibleWidgets, type Widget, type WidgetId } from "@/lib/widgets"
+
+// Everything the Today dashboard shows, loaded in one pass. Data only a
+// hidden widget needs (the week, finished tasks) is skipped.
+
+export type TodayData = {
+  settings: AppSettings
+  tz: string
+  now: Date
+  today: string
+  enabled: FeatureKey[]
+  widgets: Widget[]
+  categories: Category[]
+  blocks: TimeBlock[]
+  open: Task[]
+  focusTasks: Task[]
+  doneToday: Task[]
+  habits: Habit[]
+  counts: Map<string, number>
+  habitsMet: number
+  focus: FocusSession[]
+  focusMinutes: number
+  routines: Routine[]
+  totals: Insights["totals"]
+  suggestions: Suggestion[]
+  week: InsightsReport | null
+}
+
+export async function loadToday(): Promise<TodayData> {
+  const settings = await getSettings()
+  const tz = settings.timezone
+  const now = new Date()
+  const today = todayIn(tz, now)
+  const yesterday = addDays(today, -1)
+  const { start, end } = rangeBounds(today, today, tz)
+  const enabled = await getEnabledFeatures()
+  const has = (key: FeatureKey) => enabled.includes(key)
+  const widgets = visibleWidgets(settings.prefs.dashboard, enabled)
+  const shows = (id: WidgetId) => widgets.some((w) => w.id === id)
+  const weekStart = startOfWeek(today, settings.weekStart)
+
+  const [categories, blocks, open, allHabits, logs, focus, routines, applied, review, done, week] = await Promise.all([
+    listCategories(),
+    listBlocks(start, end),
+    listOpenTasks(),
+    listHabits(),
+    listHabitLogs(yesterday, today),
+    listFocusSessions(start, end),
+    has("routines") ? listRoutines() : Promise.resolve([]),
+    has("routines") ? appliedRoutineIds(start, end) : Promise.resolve(new Set<string>()),
+    has("review") && shows("guide") ? getReview("day", today) : Promise.resolve(null),
+    shows("wins") ? listDoneTasks(50) : Promise.resolve([]),
+    shows("week") ? loadInsights(weekStart, addDays(weekStart, 6)) : Promise.resolve(null),
+  ])
+
+  const totals = computeInsights({
+    from: today,
+    to: today,
+    today,
+    tz,
+    now,
+    categories,
+    blocks,
+    focus,
+    tasksDone: [],
+    taskBlocks: [],
+    taskFocus: [],
+    habits: [],
+    habitLogs: [],
+  }).totals
+
+  const count = (date: string) => new Map(logs.filter((l) => l.date === date).map((l) => [l.habitId, l.count]))
+  const counts = count(today)
+  const before = count(yesterday)
+  const habits = has("habits") ? allHabits.filter((h) => isScheduled(h.daysOfWeek, today)) : []
+  const met = (h: Habit, c: Map<string, number>) => (c.get(h.id) ?? 0) >= h.targetPerDay
+  const focusSessions = focus.filter((f) => f.kind === "focus")
+  const focusMinutes = focusSessions.reduce((sum, f) => sum + minutesBetween(f.startedAt, f.endedAt), 0)
+
+  const suggestions = guide({
+    now,
+    tz,
+    dayEndHour: settings.dayEndHour,
+    enabled,
+    blocks,
+    tasks: open,
+    today,
+    habits: habits.map((h) => ({
+      name: h.name,
+      scheduledToday: true,
+      doneToday: met(h, counts),
+      missedYesterday: isScheduled(h.daysOfWeek, yesterday) && dateKey(h.createdAt, tz) <= yesterday && !met(h, before),
+    })),
+    focusMinutesToday: focusMinutes,
+    hasDailyReview: review !== null,
+  })
+
+  return {
+    settings,
+    tz,
+    now,
+    today,
+    enabled,
+    widgets,
+    categories,
+    blocks,
+    open,
+    focusTasks: open.filter((t) => t.status === "doing" || (t.dueDate !== null && t.dueDate <= today)).slice(0, 8),
+    doneToday: done.filter((t) => t.completedAt && dateKey(t.completedAt, tz) === today),
+    habits,
+    counts,
+    habitsMet: habits.filter((h) => met(h, counts)).length,
+    focus: focusSessions,
+    focusMinutes,
+    routines: routines.filter((r) => r.items.length > 0 && isScheduled(r.daysOfWeek, today) && !applied.has(r.id)),
+    totals,
+    suggestions,
+    week,
+  }
+}

@@ -10,6 +10,7 @@ import { loadInsights } from "@/features/insights/queries"
 import { getSettings, requireFeature } from "@/features/settings/queries"
 import { cn } from "@/lib/utils"
 import { addDays, daysBetween, endOfMonth, formatDateLabel, formatDuration, isIsoDate, startOfMonth, startOfWeek, today as todayIn } from "@/lib/time"
+import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Insights" }
 
@@ -66,6 +67,7 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
       <PageHeader
         title="Insights"
         description={`${formatDateLabel(from, { day: "numeric", month: "short", year: "numeric" })} – ${formatDateLabel(to, { day: "numeric", month: "short", year: "numeric" })}`}
+        actions={<WhyThisWorks ids={["harkin-2016-progress-monitoring", "parry-2021-logged-vs-self-report", "robinson-2011-overestimated-workweek"]} />}
       />
 
       <div className="mb-6 flex flex-wrap items-end gap-3">

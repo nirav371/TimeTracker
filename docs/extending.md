@@ -49,6 +49,38 @@ It then appears in Settings › Appearance, the sidebar theme menu and the ⌘K 
 
 Give any floating surface the `glass-surface` class with a `bg-card` (panels) or `bg-popover` (menus) background. The theme decides the blur, translucency and edge light. *Reduce transparency* and the Paper theme turn it solid automatically.
 
-## Coming in Subplan 2: a command registry
+## Add a command (anything that changes data)
 
-Every server action will be declared once with `defineCommand({ name, feature, input, run })`. The palette today, and the AI assistant later (Subplan 11), will call the same typed commands. New actions written after that point use the registry.
+Every change goes through a typed **command**, declared once. The UI calls it through a thin server action today. The AI assistant (Subplan 11) will call the same list, so a command written now is voice-ready later.
+
+1. **Declare it** in `src/features/<key>/commands.ts` with `defineCommand` from [`src/lib/commands.ts`](../src/lib/commands.ts):
+   - `name`: dotted, e.g. `habits.log`
+   - `title` and `description`: plain sentences; the assistant reads these
+   - `kind`: `"write"`, or `"destructive"` for deletes (the assistant will ask before running those)
+   - `feature`: optional; the command refuses to run while that feature is off
+   - `input`: a zod schema, which is validated before `run`
+   - `run`: does the work
+2. **Register it** by adding it to the feature's `*_COMMANDS` array. Add a new array to `COMMANDS` in [`src/lib/command-registry.ts`](../src/lib/command-registry.ts) once per feature.
+3. **Expose it to the UI** with a wrapper in the feature's `actions.ts` (`"use server"`): `return runCommand(commands.x, input)`. `runCommand` handles the feature check, validation, friendly errors and page refresh.
+
+The registry test checks that names are unique, deletes are marked destructive, and every input converts to JSON Schema.
+
+## Add a dashboard widget
+
+1. **Register it** in `WIDGETS` in [`src/lib/widgets.ts`](../src/lib/widgets.ts): `id`, `label`, `description`, the `feature` it belongs to, and `size` (`full` or `half`).
+2. **Render it** by adding a component to `WIDGET_RENDERERS` in [`src/features/today/widgets.tsx`](../src/features/today/widgets.tsx). It receives the shared `TodayData`. Add any new data to [`src/features/today/data.ts`](../src/features/today/data.ts), and load it only when the widget is visible.
+
+The new widget appears for everyone automatically, after their saved order. It can be hidden or moved in **Customize** (on Today, or "Customize dashboard" in the ⌘K palette), and it disappears while its feature is off. A half-width widget left alone in a row stretches to full width.
+
+## Add a Guide rule
+
+The Guide card on Today runs plain rules over today's data ([`src/lib/guide.ts`](../src/lib/guide.ts)).
+
+1. Push a `Suggestion` from `guide()`. Give it an `id`, a `tone` (`nudge`, `rest` or `celebrate`), a kind `title` and `body`, an optional `action` link, the `science` ids it rests on, and a `priority` (higher shows first).
+2. Add a test to `guide.test.ts`. The tests already check that every cited science id exists.
+
+Word suggestions as invitations, never as scolding: "Pick one and give it a time, or let it go", not "You failed to…".
+
+## Add a "Why this works" note
+
+Put `<WhyThisWorks ids={["science-entry-id", …]} />` from [`src/components/science/why-this-works.tsx`](../src/components/science/why-this-works.tsx) anywhere in a server component, usually a page header's `actions`. It opens a popover with each finding, its evidence grade and a link to the Science page. It hides itself while the Science feature is off, and only the named entries are sent to the browser. A test fails if any id does not exist in [`src/content/science.ts`](../src/content/science.ts).

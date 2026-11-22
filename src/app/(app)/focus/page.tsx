@@ -6,6 +6,7 @@ import { listFocusSessions } from "@/features/focus/queries"
 import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
 import { listOpenTasks } from "@/features/tasks/queries"
 import { formatDuration, formatTime, minutesBetween, rangeBounds, today } from "@/lib/time"
+import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Focus" }
 
@@ -23,7 +24,7 @@ export default async function FocusPage() {
 
   return (
     <>
-      <PageHeader title="Focus" description="Pomodoro sessions. Finished sessions count towards your tracked time." />
+      <PageHeader title="Focus" description="Pomodoro sessions. Finished sessions count towards your tracked time." actions={<WhyThisWorks ids={["rubinstein-2001-switch-costs", "leroy-2009-attention-residue", "albulescu-2022-micro-breaks", "myth-pomodoro-25"]} />} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardContent className="py-4">

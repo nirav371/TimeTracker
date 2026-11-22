@@ -1,0 +1,182 @@
+import { formatDuration, minutesBetween, minutesOfDay } from "./time"
+
+// The Guide: plain rules that read today's data and suggest what to do next.
+// Each suggestion cites the research it rests on (src/content/science.ts) and
+// is worded kindly: suggestions, never scolding. Pure and unit-tested; the
+// assistant (Subplan 11) can build on the same signals.
+//
+// Add a rule: push a Suggestion from `guide()` with a priority, then add a test.
+
+export type Suggestion = {
+  id: string
+  tone: "nudge" | "rest" | "celebrate"
+  title: string
+  body: string
+  action?: { label: string; href: string }
+  /** Science entry ids shown under "Why". */
+  science: string[]
+  /** Higher shows first. */
+  priority: number
+}
+
+export type GuideInput = {
+  now: Date
+  tz: string
+  dayEndHour: number
+  enabled: readonly string[]
+  blocks: { title: string; startsAt: Date; endsAt: Date; status: "planned" | "done" | "partial" | "skipped" }[]
+  /** Open (not done) tasks. */
+  tasks: { title: string; dueDate: string | null; status: "todo" | "doing" | "done" }[]
+  today: string
+  habits: { name: string; scheduledToday: boolean; doneToday: boolean; missedYesterday: boolean }[]
+  focusMinutesToday: number
+  hasDailyReview: boolean
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+export function guide(input: GuideInput): Suggestion[] {
+  const { now, tz, enabled } = input
+  const has = (key: string) => enabled.includes(key)
+  const minute = minutesOfDay(now, tz)
+  const out: Suggestion[] = []
+
+  // Blocks already over but never marked.
+  const unmarked = input.blocks.filter((b) => b.status === "planned" && b.endsAt <= now)
+  if (unmarked.length > 0) {
+    out.push({
+      id: "unmarked-blocks",
+      tone: "nudge",
+      title: `${plural(unmarked.length, "block")} from earlier ${unmarked.length === 1 ? "isn't" : "aren't"} marked yet`,
+      body: "Ticking off what really happened keeps your insights honest, and seeing progress keeps you going.",
+      action: { label: "Mark them", href: "/today#schedule" },
+      science: ["harkin-2016-progress-monitoring"],
+      priority: 80,
+    })
+  }
+
+  // More planned than the day has left. Only while the day is still running:
+  // past your day-end hour there is nothing left to re-plan.
+  const left = input.dayEndHour * 60 - minute
+  const remaining = input.blocks
+    .filter((b) => b.status === "planned" && b.endsAt > now)
+    .reduce((sum, b) => sum + minutesBetween(b.startsAt > now ? b.startsAt : now, b.endsAt), 0)
+  if (left > 0 && remaining - left >= 15) {
+    out.push({
+      id: "overcommitted",
+      tone: "nudge",
+      title: `Your plan is ${formatDuration(remaining - left)} longer than the time left today`,
+      body: "Plans usually run long. That's the planning fallacy, not you. Moving one block to tomorrow now beats rushing later.",
+      action: has("planner") ? { label: "Open planner", href: "/planner" } : undefined,
+      science: ["buehler-1994-planning-fallacy"],
+      priority: 90,
+    })
+  }
+
+  // Nothing planned in the first half of the day.
+  if (input.blocks.length === 0 && minute < 14 * 60) {
+    out.push({
+      id: "plan-the-day",
+      tone: "nudge",
+      title: "Nothing planned yet",
+      body: "Give your most important task a time and a place. A plan for when and where makes following through much more likely.",
+      action: has("planner") ? { label: "Plan my day", href: "/planner" } : undefined,
+      science: ["gollwitzer-sheeran-2006-ii-meta"],
+      priority: 60,
+    })
+  }
+
+  // Overdue tasks.
+  const overdue = input.tasks.filter((t) => t.dueDate !== null && t.dueDate < input.today)
+  if (overdue.length > 0) {
+    out.push({
+      id: "overdue",
+      tone: "nudge",
+      title: `${plural(overdue.length, "task")} ${overdue.length === 1 ? "is" : "are"} overdue`,
+      body: "Pick one and give it a time, or let it go. Deleting something is a decision, not a failure.",
+      action: { label: "Review tasks", href: "/tasks?view=today" },
+      science: ["steel-2007-procrastination-meta", "wohl-2010-self-forgiveness"],
+      priority: 70,
+    })
+  }
+
+  if (has("habits")) {
+    // Never miss twice.
+    const slipping = input.habits.find((h) => h.scheduledToday && !h.doneToday && h.missedYesterday)
+    if (slipping) {
+      out.push({
+        id: "never-miss-twice",
+        tone: "nudge",
+        title: `${slipping.name} slipped yesterday. Today keeps it going`,
+        body: "One missed day doesn't undo a habit. Doing it today, even a small version, is what counts.",
+        action: { label: "Habits", href: "/habits" },
+        science: ["lally-2010-habit-formation", "breines-chen-2012-self-compassion"],
+        priority: 75,
+      })
+    }
+    // Evening, habits still open.
+    const open = input.habits.filter((h) => h.scheduledToday && !h.doneToday)
+    if (!slipping && open.length > 0 && minute >= 18 * 60) {
+      out.push({
+        id: "habits-left",
+        tone: "nudge",
+        title: `${plural(open.length, "habit")} left for today`,
+        body: "Small and done beats big and skipped. A two-minute version still counts toward the habit.",
+        science: ["lally-2010-habit-formation"],
+        priority: 50,
+      })
+    }
+  }
+
+  // Enough deep work for one day.
+  if (has("focus") && input.focusMinutesToday >= 240) {
+    out.push({
+      id: "deep-work-ceiling",
+      tone: "rest",
+      title: `You've focused for ${formatDuration(input.focusMinutesToday)} today`,
+      body: "About four hours of deep work is a common daily ceiling. Rest now is part of the work: it's how energy comes back.",
+      science: ["ericsson-1993-deliberate-practice", "albulescu-2022-micro-breaks"],
+      priority: 85,
+    })
+  }
+
+  // Evening review.
+  if (has("review") && !input.hasDailyReview && minute >= 19 * 60) {
+    out.push({
+      id: "evening-review",
+      tone: "nudge",
+      title: "Two minutes to close the day",
+      body: "Note what went well and what you'd change. A short reflection helps you feel in control of your time.",
+      action: { label: "Review today", href: "/review?period=day" },
+      science: ["macan-1994-process-model", "di-stefano-reflection"],
+      priority: 55,
+    })
+  }
+
+  // What is planned right now.
+  const current = input.blocks.find((b) => b.status === "planned" && b.startsAt <= now && b.endsAt > now)
+  if (current && has("focus")) {
+    out.push({
+      id: "protect-now",
+      tone: "nudge",
+      title: `Now: ${current.title}`,
+      body: "One task at a time is faster than switching. Start a focus session to protect this block.",
+      action: { label: "Start focus", href: "/focus" },
+      science: ["rubinstein-2001-switch-costs"],
+      priority: 40,
+    })
+  }
+
+  // Nothing to fix: say so.
+  const done = input.blocks.filter((b) => b.status === "done" || b.status === "partial").length
+  out.push({
+    id: "on-track",
+    tone: "celebrate",
+    title: done > 0 ? `${plural(done, "block")} done today. You're on track` : "You're on track",
+    body: done > 0 ? "Progress you can see keeps you going. Keep the next step small." : "Nothing needs your attention right now. Enjoy the calm.",
+    science: ["kivetz-2006-goal-gradient"],
+    priority: 0,
+  })
+
+  return out.sort((a, b) => b.priority - a.priority)
+}

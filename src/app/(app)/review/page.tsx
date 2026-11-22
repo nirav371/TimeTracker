@@ -11,6 +11,7 @@ import { getReview, listReviews } from "@/features/review/queries"
 import { getSettings, requireFeature } from "@/features/settings/queries"
 import { addDays, formatDateLabel, formatDuration, isIsoDate, startOfWeek, today as todayIn } from "@/lib/time"
 import type { ReviewPeriod } from "@/lib/types"
+import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Review" }
 
@@ -39,12 +40,15 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
         title="Review"
         description="A few minutes of reflection turns tracked time into better plans."
         actions={
-          <SegmentLinks
-            items={[
-              { href: href("day", date), label: "Daily", active: period === "day" },
-              { href: href("week", date), label: "Weekly", active: period === "week" },
-            ]}
-          />
+          <>
+            <WhyThisWorks ids={["di-stefano-reflection", "seligman-2005-three-good-things", "macan-1994-process-model"]} />
+            <SegmentLinks
+              items={[
+                { href: href("day", date), label: "Daily", active: period === "day" },
+                { href: href("week", date), label: "Weekly", active: period === "week" },
+              ]}
+            />
+          </>
         }
       />
       <div className="mb-4 flex items-center gap-2">

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Check, ListPlus, Palette, Settings2, SlidersHorizontal, Timer, ToggleRight } from "lucide-react"
+import { Check, LayoutGrid, ListPlus, Palette, Settings2, SlidersHorizontal, Timer, ToggleRight } from "lucide-react"
 import {
   Command,
   CommandDialog,
@@ -174,6 +174,12 @@ function CommandPalette({
                 <CommandItem value="start focus session pomodoro" onSelect={() => go("/focus")}>
                   <Timer />
                   Start a focus session
+                </CommandItem>
+              )}
+              {has("dashboard") && (
+                <CommandItem value="customize dashboard widgets today layout" onSelect={() => go("/today?customize=1")}>
+                  <LayoutGrid />
+                  Customize dashboard
                 </CommandItem>
               )}
               <CommandItem value="features switch on off customise" onSelect={() => go("/settings?tab=features")}>

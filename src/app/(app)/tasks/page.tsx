@@ -7,6 +7,7 @@ import { TaskList } from "@/features/tasks/components/task-list"
 import { NewTaskButton } from "@/features/tasks/components/new-task-button"
 import { CategoryFilter } from "@/features/tasks/components/category-filter"
 import { today as todayIn } from "@/lib/time"
+import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Tasks" }
 
@@ -42,7 +43,12 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
 
   return (
     <>
-      <PageHeader title="Tasks" description="Capture everything, then give the important things a slot in your day." actions={<NewTaskButton categories={categories} />} />
+      <PageHeader title="Tasks" description="Capture everything, then give the important things a slot in your day." actions={
+          <>
+            <WhyThisWorks ids={["masicampo-baumeister-2011-plan-making", "zhu-2018-mere-urgency", "steel-2007-procrastination-meta"]} />
+            <NewTaskButton categories={categories} />
+          </>
+        } />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SegmentLinks
           className="max-w-full overflow-x-auto"

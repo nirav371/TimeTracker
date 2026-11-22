@@ -32,14 +32,21 @@ const appearanceSchema = z
   })
   .catch(DEFAULT_APPEARANCE)
 
+/** Dashboard layout: widget order and the widgets you hid. New widgets appear automatically. */
+export type DashboardLayout = { order: string[]; hidden: string[] }
+export const DEFAULT_DASHBOARD: DashboardLayout = { order: [], hidden: [] }
+
+const idList = z.array(z.string().max(40)).max(50).catch([])
+const dashboardSchema = z.object({ order: idList, hidden: idList }).catch(DEFAULT_DASHBOARD)
+
+// Each group carries its own .catch(), so a missing or broken group falls back
+// on its own and never resets the others.
 const prefsSchema = z
-  .object({
-    appearance: z.unknown().transform((v) => appearanceSchema.parse(v ?? {})),
-  })
-  .catch({ appearance: DEFAULT_APPEARANCE })
+  .object({ appearance: appearanceSchema, dashboard: dashboardSchema })
+  .catch({ appearance: DEFAULT_APPEARANCE, dashboard: DEFAULT_DASHBOARD })
 
 export type Appearance = typeof DEFAULT_APPEARANCE
-export type Prefs = { appearance: Appearance }
+export type Prefs = { appearance: Appearance; dashboard: DashboardLayout }
 
 export function parsePrefs(raw: unknown): Prefs {
   return prefsSchema.parse(raw ?? {}) as Prefs

@@ -5,6 +5,7 @@ import { listHabitLogs, listHabits } from "@/features/habits/queries"
 import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
 import { habitSince, habitStreaks, isScheduled } from "@/lib/streaks"
 import { addDays, datesInRange, startOfWeek, today as todayIn } from "@/lib/time"
+import { WhyThisWorks } from "@/components/science/why-this-works"
 
 export const metadata: Metadata = { title: "Habits" }
 
@@ -45,7 +46,7 @@ export default async function HabitsPage() {
 
   return (
     <>
-      <PageHeader title="Habits" description="Small, repeated actions. Streaks only count the days a habit is scheduled." />
+      <PageHeader title="Habits" description="Small, repeated actions. Streaks only count the days a habit is scheduled." actions={<WhyThisWorks ids={["lally-2010-habit-formation", "judah-2013-anchoring", "breines-chen-2012-self-compassion", "silverman-barasch-2023-streaks"]} />} />
       <HabitBoard
         items={items}
         archived={habits.filter((h) => h.archived)}

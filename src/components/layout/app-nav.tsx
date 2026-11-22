@@ -90,6 +90,7 @@ export function Sidebar() {
   const { enabled, openPalette, photoCredit } = useShell()
   const items = visibleNav(enabled)
   const top = items.filter((i) => i.group === null)
+  const footer = items.filter((i) => i.group === "footer")
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 p-3 md:block">
@@ -134,6 +135,9 @@ export function Sidebar() {
             Capture
           </button>
           <ThemeMenu />
+          {footer.map((item) => (
+            <NavLink key={item.href} item={item} active={isActive(item.href)} />
+          ))}
           <Link
             href="/settings"
             aria-current={isActive("/settings") ? "page" : undefined}
@@ -161,7 +165,8 @@ export function MobileBar() {
   const { enabled, openPalette } = useShell()
   const items = visibleNav(enabled)
   const today = items.find((i) => i.href === "/today")
-  const groups = navGroups(items)
+  const footer = items.filter((i) => i.group === "footer")
+  const groups = navGroups(items).map((g, i, all) => (i === all.length - 1 ? { ...g, items: [...g.items, ...footer] } : g))
   const left = groups.slice(0, 1)
   const right = groups.slice(1)
 
