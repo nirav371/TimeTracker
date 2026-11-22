@@ -17,6 +17,19 @@
 | 13 | **Feature defaults:** the Balanced preset (all on except Value of time and WOOP). Your own install uses **Everything**. | Defaults shape use (Johnson & Goldstein 2003); you asked for every feature. |
 | 14 | **The Science page shows grades and failed replications** next to the originals. | Honesty; several popular claims didn't hold up (Zeigarnik, three good things, 21 days, ego depletion). |
 
+## Quotes left out
+
+67 quotes made the library: 20 science, 23 philosophy and 24 Indian (including 4 Tirukkural couplets from G. U. Pope's 1886 translation). Each was matched word for word against its source text. These popular lines were rejected:
+
+- "We are what we repeatedly do…" is Will Durant summarising Aristotle (1926), not Aristotle. It is kept, credited to Durant.
+- "It is not that we have a short time to live, but that we waste a lot of it": a modern translation's wording. Stewart's 1889 Seneca is used instead.
+- "Waste no more time arguing what a good man should be. Be one.": modern wording. George Long's Meditations X.16 is used instead.
+- "A journey of a thousand miles…": Legge's translation reads "a thousand li… commenced with a single step", and that version is used.
+- "Arise, awake, and stop not till the goal is reached": Vivekananda quoting the Katha Upanishad.
+- "The golden rule for saving time… minutes": this is Francis Darwin, not Charles.
+- "Culture eats strategy for breakfast": Wikiquote lists it as misattributed to Drucker.
+- Two Drucker lines from *The Effective Executive* and Tagore's "The butterfly counts not months…" are probably genuine, but no source text could be checked, so they're held back until one can.
+
 ## Prototype
 
 The clean, minimal direction is mocked up across seven screens: Today on desktop and phone, the focus break, Time log, Habits, the Tasks matrix and Settings › Features. Design canvas: https://claude.ai/artifact/H9yo4Z72XDzxDL1aDykioo (private to you). The photo areas are labelled placeholders, because the photos load live from Unsplash in the real app.
