@@ -38,6 +38,10 @@ export function PlannerBoard({ view, dates, today, tz, dayStartHour, dayEndHour,
     state.map((b) => (b.id === m.id ? { ...b, startsAt: m.startsAt, endsAt: m.endsAt } : b)),
   )
   const [seed, setSeed] = useState<BlockSeed | null>(null)
+  const [announcement, setAnnouncement] = useState("")
+  // Where a dragged task would land, shown as a dashed slot while dragging.
+  const [dropAt, setDropAt] = useState<{ date: string; startMin: number } | null>(null)
+  const [dragged, setDragged] = useState<TaskOption | null>(null)
   const { run } = useAction()
   const now = useNow()
   const cats = categoryMap(categories)
@@ -52,11 +56,14 @@ export function PlannerBoard({ view, dates, today, tz, dayStartHour, dayEndHour,
     return Math.min(Math.max(min, visibleStart), visibleEnd - SNAP)
   }
 
-  function commit(m: Move) {
+  function commit(m: Move, opts?: { announce?: string; refocus?: boolean }) {
     run(async () => {
       applyMove(m)
       return moveBlock(m.id, m.startsAt.toISOString(), m.endsAt.toISOString())
     })
+    if (opts?.announce) setAnnouncement(opts.announce)
+    // A block moved to another day is a new element: put focus back on it.
+    if (opts?.refocus) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-block-id="${m.id}"]`)?.focus())
   }
 
   function nextFreeSlot(): { date: string; startMin: number } {
@@ -106,9 +113,16 @@ export function PlannerBoard({ view, dates, today, tz, dayStartHour, dayEndHour,
                     setSeed({ date, startMin, endMin: startMin + 60 })
                   }}
                   onDragOver={(e) => {
-                    if (e.dataTransfer.types.includes(TASK_MIME)) e.preventDefault()
+                    if (!e.dataTransfer.types.includes(TASK_MIME)) return
+                    e.preventDefault()
+                    const startMin = slotFromY(e.clientY - e.currentTarget.getBoundingClientRect().top)
+                    if (dropAt?.date !== date || dropAt.startMin !== startMin) setDropAt({ date, startMin })
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropAt(null)
                   }}
                   onDrop={(e) => {
+                    setDropAt(null)
                     const taskId = e.dataTransfer.getData(TASK_MIME)
                     if (!taskId) return
                     e.preventDefault()
@@ -137,6 +151,15 @@ export function PlannerBoard({ view, dates, today, tz, dayStartHour, dayEndHour,
                       onCommit={commit}
                     />
                   ))}
+                  {dropAt?.date === date && (
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-x-1 z-10 rounded-md border-2 border-dashed border-primary bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary tabular-nums"
+                      style={{ top: (dropAt.startMin - visibleStart) * PX_PER_MIN, height: Math.max(SNAP, dragged?.estimateMinutes ?? 30) * PX_PER_MIN }}
+                    >
+                      {formatClock(dropAt.startMin)} · {dragged?.title}
+                    </div>
+                  )}
                   {nowMin !== null && nowMin >= visibleStart && nowMin <= visibleEnd && (
                     <div className="pointer-events-none absolute inset-x-0 z-[5] border-t-2 border-red-500" style={{ top: (nowMin - visibleStart) * PX_PER_MIN }}>
                       <span className="absolute -top-[5px] -left-[5px] size-2 rounded-full bg-red-500" />
@@ -161,6 +184,11 @@ export function PlannerBoard({ view, dates, today, tz, dayStartHour, dayEndHour,
                 onDragStart={(e) => {
                   e.dataTransfer.setData(TASK_MIME, t.id)
                   e.dataTransfer.effectAllowed = "copy"
+                  setDragged(t)
+                }}
+                onDragEnd={() => {
+                  setDragged(null)
+                  setDropAt(null)
                 }}
                 className="group flex cursor-grab items-center gap-1.5 rounded-lg border bg-background px-2 py-1.5 text-sm active:cursor-grabbing"
               >
@@ -191,6 +219,12 @@ export function PlannerBoard({ view, dates, today, tz, dayStartHour, dayEndHour,
       </aside>
 
       <BlockDialog seed={seed} onClose={() => setSeed(null)} tz={tz} categories={categories} tasks={tasks} blocks={optimistic} />
+      <p id="planner-block-keys" className="sr-only">
+        Enter opens the block. Alt plus up or down moves it 15 minutes. Alt, Shift plus up or down changes its length.{view === "week" && " Alt plus left or right moves it a day."}
+      </p>
+      <p className="sr-only" aria-live="polite" aria-atomic>
+        {announcement}
+      </p>
     </div>
   )
 }
@@ -218,7 +252,7 @@ function BlockCard({
   dayCount: number
   tz: string
   onOpen: () => void
-  onCommit: (m: Move) => void
+  onCommit: (m: Move, opts?: { announce?: string; refocus?: boolean }) => void
 }) {
   const { block, lane, lanes } = placed
   const ref = useRef<HTMLDivElement>(null)
@@ -305,12 +339,40 @@ function BlockCard({
       ref={ref}
       role="button"
       tabIndex={0}
+      data-block-id={block.id}
       aria-label={`${block.title}, ${label}`}
+      aria-describedby="planner-block-keys"
+      aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown"
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault()
           onOpen()
+          return
         }
+        if (!e.altKey) return
+        const step = SNAP * 60_000
+        const s = block.startsAt.getTime()
+        const en = block.endsAt.getTime()
+        let m: Move | null = null
+        let refocus = false
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          const dir = e.key === "ArrowUp" ? -1 : 1
+          m = e.shiftKey
+            ? { id: block.id, startsAt: block.startsAt, endsAt: new Date(Math.max(en + dir * step, s + step)) }
+            : { id: block.id, startsAt: new Date(s + dir * step), endsAt: new Date(en + dir * step) }
+        } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && canShiftDays) {
+          const dir = e.key === "ArrowLeft" ? -1 : 1
+          if (dayIndex + dir < 0 || dayIndex + dir >= dayCount) return
+          const date = addDays(dateKey(block.startsAt, tz), dir)
+          const startsAt = zonedInstant(date, minutesOfDay(block.startsAt, tz), tz)
+          m = { id: block.id, startsAt, endsAt: new Date(startsAt.getTime() + (en - s)) }
+          refocus = true
+        }
+        if (!m) return
+        e.preventDefault()
+        const when = `${formatClock(minutesOfDay(m.startsAt, tz))} to ${formatClock(minutesOfDay(m.endsAt, tz))}`
+        const day = refocus ? `, ${formatDateLabel(dateKey(m.startsAt, tz), { weekday: "long" })}` : ""
+        onCommit(m, { announce: `${block.title} now ${when}${day}`, refocus })
       }}
       onPointerDown={(e) => start(e, "move")}
       onPointerMove={onPointerMove}

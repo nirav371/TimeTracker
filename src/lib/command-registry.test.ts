@@ -49,6 +49,7 @@ describe("command registry", () => {
   it("updates one device's dashboard at a time", () => {
     const cmd = getCommand("settings.updateDashboard")!
     expect(cmd.input.safeParse({ device: "phone", order: ["guide"], hidden: [] }).success).toBe(true)
+    expect(cmd.input.safeParse({ device: "desktop", order: ["guide"], hidden: [], sizes: { now: "full" } }).success).toBe(true)
     expect(cmd.input.safeParse({ device: "tablet", order: [], hidden: [] }).success).toBe(false)
     expect(cmd.input.safeParse({ device: "desktop", order: [], hidden: [], sizes: { week: "giant" } }).success).toBe(false)
   })

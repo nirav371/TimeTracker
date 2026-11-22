@@ -1,8 +1,10 @@
 import type { ReactNode } from "react"
 import { MobileBar, Sidebar } from "@/components/layout/app-nav"
+import { NowRail } from "@/components/layout/now-rail"
 import { ShellProvider } from "@/components/layout/shell"
 import { getAppearanceContext, getLayout } from "@/features/settings/appearance"
 import { getEnabledFeatures } from "@/features/settings/queries"
+import { loadRail, type RailData } from "@/features/today/rail"
 
 // Two designs, one brain: the server picks the phone or desktop shell for this
 // device (see src/lib/layout.ts). Pages pick their own views the same way.
@@ -18,7 +20,7 @@ function SkipLink() {
   )
 }
 
-function DesktopShell({ children }: { children: ReactNode }) {
+function DesktopShell({ children, rail }: { children: ReactNode; rail: RailData }) {
   return (
     <div className="flex min-h-dvh">
       <Sidebar />
@@ -29,6 +31,7 @@ function DesktopShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      <NowRail data={rail} />
     </div>
   )
 }
@@ -50,16 +53,18 @@ function PhoneShell({ children }: { children: ReactNode }) {
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const [enabled, { appearance, photo }, layout] = await Promise.all([getEnabledFeatures(), getAppearanceContext(), getLayout()])
-  const Shell = layout === "phone" ? PhoneShell : DesktopShell
+  // The Now rail is desktop only, so the phone never pays for its data.
+  const rail = layout === "desktop" ? await loadRail() : null
   return (
     <ShellProvider
       enabled={enabled}
       layout={layout}
+      shortcuts={appearance.shortcuts}
       themeChoice={appearance.theme}
       photoCredit={photo ? { name: photo.photographer, profile: photo.profile } : null}
     >
       <SkipLink />
-      <Shell>{children}</Shell>
+      {rail ? <DesktopShell rail={rail}>{children}</DesktopShell> : <PhoneShell>{children}</PhoneShell>}
     </ShellProvider>
   )
 }

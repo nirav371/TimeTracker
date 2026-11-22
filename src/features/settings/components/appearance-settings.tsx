@@ -93,7 +93,7 @@ export function AppearanceSettings({ appearance }: { appearance: Appearance }) {
       setTheme(patch.theme) // also saves
       return
     }
-    if (patch.layout) {
+    if (patch.layout || patch.shortcuts !== undefined) {
       // The server renders a different design, so reload it once saved.
       run(async () => {
         const result = await updateAppearance(patch)
@@ -208,6 +208,15 @@ export function AppearanceSettings({ appearance }: { appearance: Appearance }) {
             <span className="block text-xs text-muted-foreground">Makes glass panels solid for maximum readability and less GPU work.</span>
           </span>
           <Switch checked={form.reduceTransparency} onCheckedChange={(reduceTransparency) => change({ reduceTransparency })} />
+        </label>
+        <label className="flex max-w-xl items-start justify-between gap-6">
+          <span>
+            <span className="block text-sm font-medium">Keyboard shortcuts</span>
+            <span className="block text-xs text-muted-foreground">
+              Single keys on the desktop design, like C to capture or G then T for Today (press ? to see them all). Turn off if they get in the way of a screen reader or voice control.
+            </span>
+          </span>
+          <Switch checked={form.shortcuts} onCheckedChange={(shortcuts) => change({ shortcuts })} />
         </label>
       </section>
     </div>

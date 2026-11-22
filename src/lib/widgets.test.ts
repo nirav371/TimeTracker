@@ -29,8 +29,9 @@ describe("widgets", () => {
   it("slot a widget you have not ordered yet in at its registry place", () => {
     const saved = WIDGET_IDS.filter((id) => id !== "moment").reverse()
     const got = ids(visibleWidgets(layout({ order: [...saved] }), all))
-    // "moment" comes just before "guide", its next neighbour in the registry.
-    expect(got.indexOf("moment")).toBe(got.indexOf("guide") - 1)
+    // "moment" lands just before its next neighbour in the registry.
+    const neighbour = WIDGET_IDS[WIDGET_IDS.indexOf("moment") + 1]
+    expect(got.indexOf("moment")).toBe(got.indexOf(neighbour) - 1)
     expect(got.filter((id) => id !== "moment")).toEqual(saved)
   })
 
@@ -48,6 +49,11 @@ describe("widgets", () => {
     const slots = arrangeWidgets(layout({ hidden: ["stats"] }), all.filter((k) => k !== "habits"))
     expect(slots.find((s) => s.widget.id === "habits")).toMatchObject({ available: false, hidden: false })
     expect(slots.find((s) => s.widget.id === "stats")).toMatchObject({ available: true, hidden: true })
+  })
+
+  it("keep desktop-only widgets off the phone", () => {
+    expect(ids(visibleWidgets(DEFAULT_DASHBOARD, all, "desktop"))).toContain("ribbon")
+    expect(ids(visibleWidgets(DEFAULT_DASHBOARD, all, "phone"))).not.toContain("ribbon")
   })
 
   it("let you resize a widget on desktop and stack everything full width on the phone", () => {

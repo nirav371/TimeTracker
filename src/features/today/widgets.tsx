@@ -16,6 +16,7 @@ import { blockActualMinutes } from "@/lib/insights"
 import { cn } from "@/lib/utils"
 import { dayOfWeek, formatDuration, formatTime, minutesBetween, WEEKDAY_SHORT } from "@/lib/time"
 import type { WidgetId } from "@/lib/widgets"
+import { DayRibbon } from "./components/day-ribbon"
 import { NowNext } from "./components/now-next"
 import { RoutineSuggestions } from "./components/routine-suggestions"
 import { TodayTimeline } from "./components/today-timeline"
@@ -329,8 +330,13 @@ function MomentWidget({ photo, quotes }: TodayData) {
   )
 }
 
+function RibbonWidget({ blocks, categories, tz, today, settings, now }: TodayData) {
+  return <DayRibbon blocks={blocks} categories={categories} tz={tz} today={today} dayStartHour={settings.dayStartHour} dayEndHour={settings.dayEndHour} renderedAt={now} />
+}
+
 export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> = {
   moment: MomentWidget,
+  ribbon: RibbonWidget,
   guide: GuideWidget,
   stats: StatsWidget,
   now: NowWidget,

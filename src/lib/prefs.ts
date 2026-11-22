@@ -134,7 +134,8 @@ export const dashboardInput = (widgetIds: readonly [string, ...string[]]) =>
     device: z.enum(["phone", "desktop"]),
     order: z.array(z.enum(widgetIds)).max(50),
     hidden: z.array(z.enum(widgetIds)).max(50),
-    sizes: z.record(z.enum(widgetIds), z.enum(WIDGET_SIZES)).default({}),
+    // partialRecord: only the widgets whose width you changed (z.record with enum keys needs every key).
+    sizes: z.partialRecord(z.enum(widgetIds), z.enum(WIDGET_SIZES)).default({}),
   })
 
 export type AppearanceInput = z.input<typeof appearanceInput>

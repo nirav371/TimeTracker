@@ -22,6 +22,7 @@ export type WidgetDef = {
 
 export const WIDGETS = [
   { id: "moment", label: "Photo & quote", description: "A nature photo for the time of day, with a quote to match.", feature: ["photos", "quotes"], size: "full" },
+  { id: "ribbon", label: "Day at a glance", description: "Your whole day as one bar: what's planned, what's done and the time now.", feature: "dashboard", size: "full", devices: ["desktop"] },
   { id: "guide", label: "Guide", description: "One suggestion for what to do next, with the research behind it.", feature: "guide", size: "full" },
   { id: "stats", label: "Today at a glance", description: "Planned, done, focused and habits, as numbers.", feature: "dashboard", size: "full" },
   { id: "now", label: "Now & next", description: "What you planned for right now and what comes after.", feature: "dashboard", size: "half" },

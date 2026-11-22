@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Check, LayoutGrid, ListPlus, Palette, Quote, Settings2, SlidersHorizontal, Timer, ToggleRight } from "lucide-react"
+import { Check, Keyboard, LayoutGrid, ListPlus, Palette, Quote, Settings2, SlidersHorizontal, Timer, ToggleRight } from "lucide-react"
 import {
   Command,
   CommandDialog,
@@ -21,6 +21,7 @@ import { THEMES, type ThemeChoice } from "@/lib/themes"
 import { createTask } from "@/features/tasks/actions"
 import { updateAppearance } from "@/features/settings/actions"
 import { LayoutContext } from "./layout-context"
+import { ShortcutsDialog, useShortcuts } from "./shortcuts"
 import { visibleNav } from "./nav"
 
 export type PhotoCredit = { name: string; profile: string } | null
@@ -46,12 +47,15 @@ export function useShell(): ShellState {
 export function ShellProvider({
   enabled,
   layout,
+  shortcuts,
   themeChoice: initialTheme,
   photoCredit,
   children,
 }: {
   enabled: readonly string[]
   layout: Layout
+  /** Single-key shortcuts (desktop design, unless switched off). */
+  shortcuts: boolean
   themeChoice: ThemeChoice
   photoCredit: PhotoCredit
   children: ReactNode
@@ -61,6 +65,9 @@ export function ShellProvider({
   const { run } = useAction()
 
   const openPalette = useCallback((mode: "search" | "capture" = "search") => setPalette({ open: true, mode }), [])
+  const [help, setHelp] = useState(false)
+  const openHelp = useCallback(() => setHelp(true), [])
+  useShortcuts({ active: layout === "desktop" && shortcuts, enabled, openPalette, openHelp })
 
   const setTheme = useCallback(
     (choice: ThemeChoice) => {
@@ -99,7 +106,9 @@ export function ShellProvider({
         enabled={enabled}
         themeChoice={themeChoice}
         onTheme={setTheme}
+        onHelp={layout === "desktop" ? openHelp : undefined}
       />
+      <ShortcutsDialog open={help} onOpenChange={setHelp} />
       </LayoutContext.Provider>
     </ShellContext.Provider>
   )
@@ -112,6 +121,7 @@ function CommandPalette({
   enabled,
   themeChoice,
   onTheme,
+  onHelp,
 }: {
   open: boolean
   mode: "search" | "capture"
@@ -119,6 +129,7 @@ function CommandPalette({
   enabled: readonly string[]
   themeChoice: ThemeChoice
   onTheme: (choice: ThemeChoice) => void
+  onHelp?: () => void
 }) {
   const router = useRouter()
   const { run } = useAction()
@@ -200,6 +211,19 @@ function CommandPalette({
                 <ToggleRight />
                 Choose features
               </CommandItem>
+              {onHelp && (
+                <CommandItem
+                  value="keyboard shortcuts keys help"
+                  onSelect={() => {
+                    onOpenChange(false)
+                    onHelp()
+                  }}
+                >
+                  <Keyboard />
+                  Keyboard shortcuts
+                  <CommandShortcut>?</CommandShortcut>
+                </CommandItem>
+              )}
               <CommandItem value="appearance accent radius text size" onSelect={() => go("/settings?tab=appearance")}>
                 <SlidersHorizontal />
                 Appearance settings

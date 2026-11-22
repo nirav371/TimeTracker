@@ -36,6 +36,8 @@ type Props<T extends { id: string }> = {
   renderItem: (item: T, ctx: { handle: ReactNode; dragging: boolean; index: number }) => ReactNode
   layout?: "list" | "grid"
   className?: string
+  /** Classes for each item's own element (the grid cell), e.g. a column span. */
+  itemClassName?: (item: T, index: number) => string | undefined
   /** Element for the list; items render as <li> inside <ul>/<ol>. */
   as?: "ul" | "ol" | "div"
   disabled?: boolean
@@ -48,7 +50,7 @@ function prefersReducedMotion() {
   return document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
-export function SortableList<T extends { id: string }>({ items, onReorder, name, renderItem, layout = "list", className, as = "ul", disabled }: Props<T>) {
+export function SortableList<T extends { id: string }>({ items, onReorder, name, renderItem, layout = "list", className, itemClassName, as = "ul", disabled }: Props<T>) {
   // Show the new order straight away; the server catches up.
   const [order, setOrder] = useState<string[] | null>(null)
   const [seen, setSeen] = useState(items)
@@ -100,7 +102,7 @@ export function SortableList<T extends { id: string }>({ items, onReorder, name,
       <SortableContext items={ids} strategy={layout === "grid" ? rectSortingStrategy : verticalListSortingStrategy} disabled={disabled}>
         <List className={className}>
           {ids.map((id, index) => (
-            <SortableItem key={id} id={id} as={as === "div" ? "div" : "li"} label={label(id)}>
+            <SortableItem key={id} id={id} as={as === "div" ? "div" : "li"} label={label(id)} className={itemClassName?.(byId.get(id)!, index)}>
               {(handle, dragging) => renderItem(byId.get(id)!, { handle, dragging, index })}
             </SortableItem>
           ))}
@@ -110,7 +112,7 @@ export function SortableList<T extends { id: string }>({ items, onReorder, name,
   )
 }
 
-function SortableItem({ id, as, label, children }: { id: string; as: "li" | "div"; label: string; children: (handle: ReactNode, dragging: boolean) => ReactNode }) {
+function SortableItem({ id, as, label, className, children }: { id: string; as: "li" | "div"; label: string; className?: string; children: (handle: ReactNode, dragging: boolean) => ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   const style: CSSProperties = {
     transform: CSS.Translate.toString(transform),
@@ -136,7 +138,7 @@ function SortableItem({ id, as, label, children }: { id: string; as: "li" | "div
   )
   const Item = as
   return (
-    <Item ref={setNodeRef} style={style} className={cn(isDragging && "opacity-90 [&>*]:shadow-xl [&>*]:ring-2 [&>*]:ring-primary/40")}>
+    <Item ref={setNodeRef} style={style} className={cn(className, isDragging && "opacity-90 [&>*]:shadow-xl [&>*]:ring-2 [&>*]:ring-primary/40")}>
       {children(handle, isDragging)}
     </Item>
   )

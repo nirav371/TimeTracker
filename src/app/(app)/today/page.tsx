@@ -1,14 +1,11 @@
 import type { Metadata } from "next"
-import { LayoutGrid } from "lucide-react"
-import { EmptyState } from "@/components/shared"
-import { DashboardCustomizer } from "@/features/today/components/dashboard-customizer"
+import { DashboardBoard, type BoardSlot } from "@/features/today/components/dashboard-board"
 import { getLayout } from "@/features/settings/appearance"
 import { loadToday } from "@/features/today/data"
 import { WIDGET_RENDERERS } from "@/features/today/widgets"
 import { featureLabel } from "@/lib/features"
-import { cn } from "@/lib/utils"
 import { formatDateLabel, minutesOfDay } from "@/lib/time"
-import { arrangeWidgets, WIDGET_IDS, widgetFeatures, widgetSpans } from "@/lib/widgets"
+import { arrangeWidgets, WIDGET_IDS, widgetFeatures } from "@/lib/widgets"
 
 export const metadata: Metadata = { title: "Today" }
 
@@ -26,9 +23,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const layout = await getLayout()
   const data = await loadToday(layout)
   const { blocks, habits, habitsMet, focusTasks, widgets, enabled, settings, now, tz, today } = data
-  const wide = widgetSpans(widgets)
   const habitsLeft = habits.length - habitsMet
-  const openFromUrl = params.customize === "1"
 
   const summary = [
     blocks.length ? `${plural(blocks.length, "block")} planned` : "Nothing planned yet",
@@ -36,44 +31,40 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     focusTasks.length > 0 && `${plural(focusTasks.length, "task")} in focus`,
   ].filter(Boolean)
 
-  const dashboard = settings.prefs.dashboard[layout]
-  const slots = arrangeWidgets(dashboard, enabled, layout).map(({ widget, hidden, available }) => ({
+  const slots: BoardSlot[] = arrangeWidgets(settings.prefs.dashboard[layout], enabled, layout).map(({ widget, size, hidden, available }) => ({
     id: widget.id,
     label: widget.label,
     description: widget.description,
+    size,
+    defaultSize: layout === "phone" ? "full" : widget.size,
     hidden,
     available,
     featureLabel: widgetFeatures(widget).map(featureLabel).join(" or "),
   }))
+  const nodes = Object.fromEntries(
+    widgets.map((w) => {
+      const Widget = WIDGET_RENDERERS[w.id]
+      return [w.id, <Widget key={w.id} {...data} />]
+    }),
+  )
+  const order = slots.map((s) => s.id)
 
   return (
-    <>
-      <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <DashboardBoard
+      // Remount when the palette opens edit mode with ?customize=1.
+      key={params.customize === "1" ? "edit" : "view"}
+      device={layout}
+      startEditing={params.customize === "1"}
+      slots={slots}
+      nodes={nodes}
+      defaults={[...WIDGET_IDS].filter((id) => order.includes(id))}
+      header={
         <div>
           <p className="text-sm font-medium text-muted-foreground">{formatDateLabel(today, { weekday: "long", day: "numeric", month: "long" })}</p>
           <h1 className="mt-1 font-heading text-3xl font-semibold tracking-tight md:text-4xl">{greeting(minutesOfDay(now, tz))}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{summary.join(" · ")}</p>
         </div>
-        {/* The key remounts the dialog when the palette links here with ?customize=1. */}
-        <DashboardCustomizer key={openFromUrl ? "url" : "page"} device={layout} sizes={dashboard.sizes} slots={slots} defaults={slots.map((s) => s.id).sort((a, b) => WIDGET_IDS.indexOf(a) - WIDGET_IDS.indexOf(b))} openFromUrl={openFromUrl} />
-      </header>
-
-      {widgets.length === 0 ? (
-        <EmptyState icon={LayoutGrid} title="Your dashboard is empty">
-          Use Customize to choose the widgets you want to see here.
-        </EmptyState>
-      ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {widgets.map((w, i) => {
-            const Widget = WIDGET_RENDERERS[w.id]
-            return (
-              <div key={w.id} className={cn("min-w-0", wide[i] && "lg:col-span-2")}>
-                <Widget {...data} />
-              </div>
-            )
-          })}
-        </div>
-      )}
-    </>
+      }
+    />
   )
 }
