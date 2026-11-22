@@ -3,7 +3,7 @@ import { z } from "zod"
 import { getSql } from "@/lib/db"
 import { UserError } from "@/lib/action"
 import { defineCommand } from "@/lib/commands"
-import { clock, daysOfWeek, id, isoDate, optionalId, title } from "@/lib/schemas"
+import { clock, daysOfWeek, id, isoDate, optionalId, orderedIds, title } from "@/lib/schemas"
 import { parseClock, rangeBounds } from "@/lib/time"
 import { routineSchedule } from "./schedule"
 
@@ -131,6 +131,22 @@ export const moveRoutineStep = defineCommand({
   },
 })
 
+export const reorderRoutineSteps = defineCommand({
+  name: "routines.reorderSteps",
+  title: "Reorder a routine's steps",
+  description: "Puts a routine's steps in the given order (step ids, first to last). Steps run back to back in this order.",
+  feature: "routines",
+  kind: "write",
+  input: z.object({ routineId: id, ids: orderedIds }),
+  run: async ({ routineId, ids }) => {
+    await getSql()`
+      update routine_items i set sort_order = o.pos
+      from unnest(${ids}::uuid[]) with ordinality as o(id, pos)
+      where i.id = o.id and i.routine_id = ${routineId}`
+    return null
+  },
+})
+
 export const applyRoutine = defineCommand({
   name: "routines.apply",
   title: "Apply a routine to a day",
@@ -163,4 +179,4 @@ export const applyRoutine = defineCommand({
   },
 })
 
-export const ROUTINE_COMMANDS = [createRoutine, updateRoutine, deleteRoutine, addRoutineStep, updateRoutineStep, deleteRoutineStep, moveRoutineStep, applyRoutine]
+export const ROUTINE_COMMANDS = [createRoutine, updateRoutine, deleteRoutine, addRoutineStep, updateRoutineStep, deleteRoutineStep, moveRoutineStep, reorderRoutineSteps, applyRoutine]

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { ArrowDown, ArrowUp, CalendarPlus, Pencil, Plus, Repeat, Trash2 } from "lucide-react"
+import { moveBy, SortableList } from "@/components/dnd/sortable-list"
 import { categoryMap, CategoryDot, CategorySelect, EmptyState, Field } from "@/components/shared"
 import { DayPicker } from "@/components/day-picker"
 import { Button } from "@/components/ui/button"
@@ -17,7 +18,7 @@ import {
   createRoutine,
   deleteRoutine,
   deleteRoutineItem,
-  moveRoutineItem,
+  reorderRoutineItems,
   updateRoutine,
   updateRoutineItem,
 } from "../actions"
@@ -48,7 +49,14 @@ export function RoutineBoard({ routines, categories, today, weekStart }: Props) 
         <div className="grid gap-4 lg:grid-cols-2">
           {routines.map((routine) => {
             const total = routine.items.reduce((s, i) => s + i.gapBeforeMin + i.durationMin, 0)
+            // Start times follow the order: each step begins after the previous one.
+            const starts = new Map<string, number>()
             let cursor = parseClock(routine.defaultStart)
+            for (const item of routine.items) {
+              starts.set(item.id, cursor + item.gapBeforeMin)
+              cursor += item.gapBeforeMin + item.durationMin
+            }
+            const ids = routine.items.map((i) => i.id)
             return (
               <Card key={routine.id}>
                 <CardHeader>
@@ -74,22 +82,29 @@ export function RoutineBoard({ routines, categories, today, weekStart }: Props) 
                   </CardAction>
                 </CardHeader>
                 <CardContent className="grid gap-3">
-                  <ol className="grid gap-1">
-                    {routine.items.map((item, i) => {
-                      const begin = cursor + item.gapBeforeMin
-                      cursor = begin + item.durationMin
+                  {routine.items.length === 0 ? (
+                    <p className="px-2 py-2 text-sm text-muted-foreground">No steps yet.</p>
+                  ) : (
+                  <SortableList
+                    as="ol"
+                    className="grid gap-1"
+                    items={routine.items}
+                    name={(item) => item.title}
+                    onReorder={(next) => run(() => reorderRoutineItems(routine.id, next))}
+                    renderItem={(item, { handle, index: i, dragging }) => {
                       const cat = cats.get(item.categoryId ?? "")
                       return (
-                        <li key={item.id} className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted/60">
-                          <span className="w-11 shrink-0 text-xs text-muted-foreground tabular-nums">{formatClock(begin)}</span>
+                        <div className={`group flex items-center gap-1.5 rounded-lg py-1 pr-2 pl-0.5 hover:bg-muted/60 ${dragging ? "bg-card" : ""}`}>
+                          {handle}
+                          <span className="w-11 shrink-0 text-xs text-muted-foreground tabular-nums">{formatClock(starts.get(item.id) ?? 0)}</span>
                           <CategoryDot color={cat?.color ?? "#94a3b8"} />
                           <span className="min-w-0 flex-1 truncate text-sm">{item.title}</span>
                           <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(item.durationMin)}</span>
                           <div className="flex opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                            <Button variant="ghost" size="icon-xs" aria-label="Move up" disabled={i === 0 || pending} onClick={() => run(() => moveRoutineItem(item.id, -1))}>
+                            <Button variant="ghost" size="icon-xs" aria-label={`Move ${item.title} up`} disabled={i === 0 || pending} onClick={() => run(() => reorderRoutineItems(routine.id, moveBy(ids, item.id, -1)))}>
                               <ArrowUp />
                             </Button>
-                            <Button variant="ghost" size="icon-xs" aria-label="Move down" disabled={i === routine.items.length - 1 || pending} onClick={() => run(() => moveRoutineItem(item.id, 1))}>
+                            <Button variant="ghost" size="icon-xs" aria-label={`Move ${item.title} down`} disabled={i === ids.length - 1 || pending} onClick={() => run(() => reorderRoutineItems(routine.id, moveBy(ids, item.id, 1)))}>
                               <ArrowDown />
                             </Button>
                             <Button variant="ghost" size="icon-xs" aria-label={`Edit ${item.title}`} onClick={() => setItemDialog({ routineId: routine.id, item })}>
@@ -99,11 +114,11 @@ export function RoutineBoard({ routines, categories, today, weekStart }: Props) 
                               <Trash2 />
                             </Button>
                           </div>
-                        </li>
+                        </div>
                       )
-                    })}
-                    {routine.items.length === 0 && <li className="px-2 py-2 text-sm text-muted-foreground">No steps yet.</li>}
-                  </ol>
+                    }}
+                  />
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" onClick={() => setItemDialog({ routineId: routine.id })}>
                       <Plus />

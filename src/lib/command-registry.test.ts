@@ -34,4 +34,22 @@ describe("command registry", () => {
     const log = getCommand("habits.log")!
     expect(log.input.safeParse({ habitId: "not-a-uuid", date: "2026-11-22", count: 1 }).success).toBe(false)
   })
+
+  it("reorders with a full list of ids, each once", () => {
+    const [a, b] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]
+    for (const name of ["habits.reorder", "categories.reorder"]) {
+      const cmd = getCommand(name)!
+      expect(cmd.input.safeParse({ ids: [a, b] }).success, name).toBe(true)
+      expect(cmd.input.safeParse({ ids: [a, a] }).success, name).toBe(false)
+      expect(cmd.input.safeParse({ ids: [] }).success, name).toBe(false)
+    }
+    expect(getCommand("routines.reorderSteps")!.input.safeParse({ routineId: a, ids: [b] }).success).toBe(true)
+  })
+
+  it("updates one device's dashboard at a time", () => {
+    const cmd = getCommand("settings.updateDashboard")!
+    expect(cmd.input.safeParse({ device: "phone", order: ["guide"], hidden: [] }).success).toBe(true)
+    expect(cmd.input.safeParse({ device: "tablet", order: [], hidden: [] }).success).toBe(false)
+    expect(cmd.input.safeParse({ device: "desktop", order: [], hidden: [], sizes: { week: "giant" } }).success).toBe(false)
+  })
 })

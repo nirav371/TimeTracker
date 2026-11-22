@@ -8,7 +8,7 @@ export async function listHabits(includeArchived = false): Promise<Habit[]> {
     select id, name, category_id, color, days_of_week, target_per_day, unit, archived, created_at
     from habits
     where ${includeArchived} or not archived
-    order by archived, created_at`
+    order by archived, sort_order, created_at`
 }
 
 /** Logs between two dates inclusive; omit both for every log. */

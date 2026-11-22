@@ -4,6 +4,12 @@ import { isIsoDate } from "./time"
 // Shared zod pieces for server action inputs.
 
 export const id = z.uuid({ message: "Invalid id." })
+/** A full ordering: every id once, first to last. */
+export const orderedIds = z
+  .array(id)
+  .min(1)
+  .max(500)
+  .refine((ids) => new Set(ids).size === ids.length, { message: "Each item can appear only once." })
 export const optionalId = z.uuid().nullable().optional().transform((v) => v ?? null)
 export const isoDate = z.string().refine(isIsoDate, { message: "Invalid date." })
 export const optionalDate = isoDate.nullable().optional().transform((v) => v ?? null)

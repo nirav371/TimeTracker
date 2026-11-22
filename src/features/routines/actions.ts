@@ -38,3 +38,7 @@ export async function moveRoutineItem(itemId: string, direction: -1 | 1) {
 export async function applyRoutine(routineId: string, date: string, start: string) {
   return runCommand(commands.applyRoutine, { routineId, date, start })
 }
+
+export async function reorderRoutineItems(routineId: string, ids: string[]) {
+  return runCommand(commands.reorderRoutineSteps, { routineId, ids })
+}

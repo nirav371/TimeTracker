@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react"
+import { moveBy, SortableList } from "@/components/dnd/sortable-list"
 import { CategoryDot, Field } from "@/components/shared"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -11,7 +12,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { useAction } from "@/hooks/use-action"
 import { formatDuration } from "@/lib/time"
 import type { Category, GoalType } from "@/lib/types"
-import { createCategory, deleteCategory, moveCategory, setCategoryArchived, updateCategory } from "../actions"
+import { createCategory, deleteCategory, reorderCategories, setCategoryArchived, updateCategory } from "../actions"
 
 type Draft = { name: string; color: string; goalHours: string; goalType: GoalType }
 
@@ -35,9 +36,18 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
 
   return (
     <div className="grid gap-4">
-      <ul className="divide-y rounded-lg ring-1 ring-foreground/10">
-        {active.map((c, i) => (
-          <li key={c.id} className="flex items-center gap-3 px-3 py-2.5">
+      {active.length === 0 ? (
+        <p className="rounded-lg px-3 py-6 text-center text-sm text-muted-foreground ring-1 ring-foreground/10">No categories yet.</p>
+      ) : (
+      <SortableList
+        as="ul"
+        className="divide-y rounded-lg ring-1 ring-foreground/10"
+        items={active}
+        name={(c) => c.name}
+        onReorder={(ids) => run(() => reorderCategories(ids))}
+        renderItem={(c, { handle, index: i, dragging }) => (
+          <div className={`flex items-center gap-2 py-2 pr-3 pl-1 ${dragging ? "rounded-lg bg-card" : ""}`}>
+            {handle}
             <CategoryDot color={c.color} className="size-3" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{c.name}</p>
@@ -48,10 +58,10 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
               )}
             </div>
             <div className="flex items-center">
-              <Button variant="ghost" size="icon-sm" aria-label="Move up" disabled={i === 0 || pending} onClick={() => run(() => moveCategory(c.id, -1))}>
+              <Button variant="ghost" size="icon-sm" aria-label={`Move ${c.name} up`} disabled={i === 0 || pending} onClick={() => run(() => reorderCategories(moveBy(active.map((a) => a.id), c.id, -1)))}>
                 <ArrowUp />
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label="Move down" disabled={i === active.length - 1 || pending} onClick={() => run(() => moveCategory(c.id, 1))}>
+              <Button variant="ghost" size="icon-sm" aria-label={`Move ${c.name} down`} disabled={i === active.length - 1 || pending} onClick={() => run(() => reorderCategories(moveBy(active.map((a) => a.id), c.id, 1)))}>
                 <ArrowDown />
               </Button>
               <Button variant="ghost" size="icon-sm" aria-label={`Edit ${c.name}`} onClick={() => setEditing(c)}>
@@ -61,10 +71,10 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
                 <Archive />
               </Button>
             </div>
-          </li>
-        ))}
-        {active.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted-foreground">No categories yet.</li>}
-      </ul>
+          </div>
+        )}
+      />
+      )}
 
       <div>
         <Button variant="outline" onClick={() => setEditing("new")}>

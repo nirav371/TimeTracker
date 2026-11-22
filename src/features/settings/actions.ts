@@ -52,3 +52,7 @@ export async function moveCategory(categoryId: string, direction: -1 | 1) {
 export async function deleteCategory(categoryId: string) {
   return runCommand(commands.deleteCategory, { id: categoryId })
 }
+
+export async function reorderCategories(ids: string[]) {
+  return runCommand(commands.reorderCategories, { ids })
+}

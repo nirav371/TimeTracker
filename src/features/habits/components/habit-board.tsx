@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
-import { Archive, ArchiveRestore, Ellipsis, Flame, Pencil, Plus, Sparkles, Trash2, Trophy } from "lucide-react"
+import { useState, type ReactNode } from "react"
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Ellipsis, Flame, Pencil, Plus, Sparkles, Trash2, Trophy } from "lucide-react"
+import { moveBy, SortableList } from "@/components/dnd/sortable-list"
 import { EmptyState } from "@/components/shared"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,7 +18,7 @@ import { useAction } from "@/hooks/use-action"
 import { cn } from "@/lib/utils"
 import { describeDays, formatDateLabel } from "@/lib/time"
 import type { Category, Habit } from "@/lib/types"
-import { deleteHabit, setHabitArchived, setHabitCount } from "../actions"
+import { deleteHabit, reorderHabits, setHabitArchived, setHabitCount } from "../actions"
 import { HabitCheck } from "./habit-check"
 import { HabitDialog, type HabitDialogState } from "./habit-dialog"
 
@@ -60,11 +61,25 @@ export function HabitBoard({
           Start with one small thing you want to do most days, like reading 10 pages or a morning walk.
         </EmptyState>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {items.map((item) => (
-            <HabitCard key={item.habit.id} item={item} today={today} onEdit={() => setDialog({ habit: item.habit })} />
-          ))}
-        </div>
+        <SortableList
+          as="ul"
+          layout="grid"
+          className="grid gap-4 md:grid-cols-2"
+          items={items.map((item) => ({ id: item.habit.id, item }))}
+          name={({ item }) => item.habit.name}
+          onReorder={(ids) => run(() => reorderHabits(ids))}
+          renderItem={({ item }, { handle, index }) => (
+            <HabitCard
+              item={item}
+              today={today}
+              handle={handle}
+              first={index === 0}
+              last={index === items.length - 1}
+              onMove={(by) => run(() => reorderHabits(moveBy(items.map((i) => i.habit.id), item.habit.id, by)))}
+              onEdit={() => setDialog({ habit: item.habit })}
+            />
+          )}
+        />
       )}
 
       {archived.length > 0 && (
@@ -99,14 +114,17 @@ export function HabitBoard({
   )
 }
 
-function HabitCard({ item, today, onEdit }: { item: HabitCardData; today: string; onEdit: () => void }) {
+type CardProps = { item: HabitCardData; today: string; onEdit: () => void; handle: ReactNode; first: boolean; last: boolean; onMove: (by: -1 | 1) => void }
+
+function HabitCard({ item, today, onEdit, handle, first, last, onMove }: CardProps) {
   const { habit } = item
   const { run } = useAction()
 
   return (
-    <Card>
+    <Card className="h-full">
       <CardContent className="grid gap-4">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-2">
+          <div className="-ml-2">{handle}</div>
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{habit.name}</p>
             <p className="text-xs text-muted-foreground">
@@ -123,6 +141,14 @@ function HabitCard({ item, today, onEdit }: { item: HabitCardData; today: string
               <DropdownMenuItem onClick={onEdit}>
                 <Pencil />
                 Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={first} onClick={() => onMove(-1)}>
+                <ArrowUp />
+                Move up
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={last} onClick={() => onMove(1)}>
+                <ArrowDown />
+                Move down
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => run(() => setHabitArchived(habit.id, true), "Habit archived")}>

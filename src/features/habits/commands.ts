@@ -3,7 +3,7 @@ import { z } from "zod"
 import { getSql } from "@/lib/db"
 import { UserError } from "@/lib/action"
 import { defineCommand } from "@/lib/commands"
-import { daysOfWeek, hexColor, id, isoDate, optionalId, title } from "@/lib/schemas"
+import { daysOfWeek, hexColor, id, isoDate, optionalId, orderedIds, title } from "@/lib/schemas"
 import { today } from "@/lib/time"
 
 export const habitFields = z.object({
@@ -26,8 +26,9 @@ export const createHabit = defineCommand({
   input: habitFields,
   run: async (h) => {
     const [row] = await getSql()<{ id: string }[]>`
-      insert into habits (name, category_id, color, days_of_week, target_per_day, unit)
-      values (${h.name}, ${h.categoryId}, ${h.color}, ${h.daysOfWeek}::smallint[], ${h.targetPerDay}, ${h.unit})
+      insert into habits (name, category_id, color, days_of_week, target_per_day, unit, sort_order)
+      values (${h.name}, ${h.categoryId}, ${h.color}, ${h.daysOfWeek}::smallint[], ${h.targetPerDay}, ${h.unit},
+              (select coalesce(max(sort_order), 0) + 1 from habits))
       returning id`
     return row.id
   },
@@ -97,4 +98,20 @@ export const logHabit = defineCommand({
   },
 })
 
-export const HABIT_COMMANDS = [createHabit, updateHabit, setHabitArchived, deleteHabit, logHabit]
+export const reorderHabits = defineCommand({
+  name: "habits.reorder",
+  title: "Reorder habits",
+  description: "Puts habits in the given order (habit ids, first to last). Habits not listed keep their place.",
+  feature: "habits",
+  kind: "write",
+  input: z.object({ ids: orderedIds }),
+  run: async ({ ids }) => {
+    await getSql()`
+      update habits h set sort_order = o.pos
+      from unnest(${ids}::uuid[]) with ordinality as o(id, pos)
+      where h.id = o.id`
+    return null
+  },
+})
+
+export const HABIT_COMMANDS = [createHabit, updateHabit, setHabitArchived, deleteHabit, logHabit, reorderHabits]

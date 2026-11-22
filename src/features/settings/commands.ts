@@ -3,7 +3,7 @@ import { z } from "zod"
 import { getSql } from "@/lib/db"
 import { UserError } from "@/lib/action"
 import { defineCommand } from "@/lib/commands"
-import { hexColor, id, title } from "@/lib/schemas"
+import { hexColor, id, orderedIds, title } from "@/lib/schemas"
 import { isValidTimeZone } from "@/lib/time"
 import { appearanceInput, dashboardInput } from "@/lib/prefs"
 import { getSettingsForAction } from "./queries"
@@ -181,6 +181,21 @@ export const moveCategory = defineCommand({
   },
 })
 
+export const reorderCategories = defineCommand({
+  name: "categories.reorder",
+  title: "Reorder categories",
+  description: "Puts categories in the given order (category ids, first to last). This order is used in pickers and Insights.",
+  kind: "write",
+  input: z.object({ ids: orderedIds }),
+  run: async ({ ids }) => {
+    await getSql()`
+      update categories c set sort_order = o.pos
+      from unnest(${ids}::uuid[]) with ordinality as o(id, pos)
+      where c.id = o.id`
+    return null
+  },
+})
+
 export const deleteCategory = defineCommand({
   name: "categories.delete",
   title: "Delete a category",
@@ -203,5 +218,6 @@ export const SETTINGS_COMMANDS = [
   updateCategory,
   setCategoryArchived,
   moveCategory,
+  reorderCategories,
   deleteCategory,
 ]

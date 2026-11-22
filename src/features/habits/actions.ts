@@ -26,3 +26,7 @@ export async function deleteHabit(habitId: string) {
 export async function setHabitCount(habitId: string, date: string, count: number) {
   return runCommand(commands.logHabit, { habitId, date, count })
 }
+
+export async function reorderHabits(ids: string[]) {
+  return runCommand(commands.reorderHabits, { ids })
+}
