@@ -1,0 +1,47 @@
+# TimeTracker roadmap
+
+The goal is a calm, research-backed personal time manager. It should **guide** you, keep **everything connected** on one dashboard, make everything **trackable** and **configurable**, and stay **motivating** without clutter.
+
+The work is split into subplans done one at a time. Each one ends in something usable.
+
+## Decisions
+
+| Date | Decision |
+|---|---|
+| 2026-10-03 | Single user, passcode gate, Next.js + Postgres (Supabase) + Vercel |
+| 2026-11-22 | **Visual direction: clean and minimal.** Every feature, presented cleanly. Everything trackable and configurable to your preferences. Motivating. |
+| 2026-11-22 | Images: Unsplash nature photos, changing with the time of day |
+| 2026-11-22 | Quotes: science, classic philosophy, Indian wisdom, plus your own. They rotate daily, are matched to the page, and can be shuffled. |
+
+## Rules every subplan follows
+
+- It adds **one additive migration**. `_init.sql` is never edited again, and migrations are applied with the Supabase CLI so each one is recorded.
+- It adds **one dashboard widget** and **one on/off toggle** under Settings › Features. Turning a feature off hides it but never deletes its data.
+- Every feature links to its research entry ("Why this works").
+
+## Subplans
+
+| # | Subplan | What you get | Schema | Size |
+|---|---|---|---|---|
+| 0 | **Research** ✅ | The research library (`docs/research/`), the feature catalogue, and checked content: science entries, quotes and photos (`src/content/`). Also a prototype of the clean, minimal direction. | none | M |
+| 1 | Foundations | Settings › **Features** on/off; grouped navigation; **Ctrl/Cmd+K** command palette; a global **+ capture** button. A **command registry** makes every action callable later by AI or voice. | `settings.features jsonb`, `settings.prefs jsonb` | M |
+| 2 | Design system + Dashboard | The clean, minimal look: tokens, typography and app shell. Today becomes a **dashboard of widgets** you can turn on or off and reorder. A **Guide** card suggests what to do next. Adds the **Science page** and "Why this works" notes. | none | L |
+| 3 | Photos & quotes | Nature photos by time of day, with photographer credit. Daily quotes matched to the page, a shuffle button, and **your own quotes**. | `quotes` | S |
+| 4 | Capture inbox + simple reminders | Jot down notes and pending work from anywhere, then turn each into a task, block or note. **"Remind me"** dates appear on the dashboard and send a browser notification while the app is open. | `captures` | S |
+| 5 | Priorities | **Important** flag, **Eisenhower matrix**, **Top 3 for today**, and duration nudges based on your own estimate history | `tasks.important`, `day_priorities` | M |
+| 6 | **Time log** + hourly rate | A running timer, manual entries and **gap filling**. A **value-of-time** view at your hourly rate, for work categories only. | `time_entries`, `categories.kind` | L |
+| 7 | Habit science | When–then cues, habit stacking, a **66-day habit-strength meter**, never-miss-twice, and a **weekly checkbox grid** | `habits.cue/cue_time/anchor_habit_id`, `habit_logs.excused` | M |
+| 8 | Reflection rituals | Evening **shutdown + plan tomorrow**, **three good things**, weekly **WOOP**, and **fresh-start** prompts | `reflections` | M |
+| 9 | Focus & rest | A nature break screen with paced breathing, a **deep-work meter**, and a **best-hours** chart | `focus_sessions.quality` | M |
+| 10 | Real reminders | Installable app (PWA) with **Web Push**, sent in batches and scheduled by Supabase cron | `push_subscriptions`, `reminders`, `notification_log` | L |
+| 11 | AI assistant + voice | Typed and spoken commands that use the command registry, with confirm and undo | `assistant_log` | L |
+
+**Order constraints:**
+- 1 (command registry) comes before any new actions.
+- 6 (time log) comes before 9 (deep-work meter, best hours).
+- 5 (Top 3) comes before 8 (plan tomorrow).
+- 7 (`cue_time`) comes before 10 (push reminders).
+
+**Open questions for later subplans:**
+- How `priority` (1–4) relates to the new `important` flag.
+- What to rename the Tasks "Inbox" view (it currently means "no due date"), so it doesn't clash with the Capture inbox.

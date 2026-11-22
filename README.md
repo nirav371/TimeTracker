@@ -104,10 +104,8 @@ src/
 supabase/migrations/          schema
 ```
 
-## Later ideas
+## Roadmap and research
 
-These are not built yet:
-- minute-by-minute tracking with a running timer and gap filling
-- user accounts with Supabase Auth
-- PWA install and offline support
-- calendar (ICS) import
+- [`docs/roadmap.md`](docs/roadmap.md): the subplans, done one at a time. Next up is Foundations: feature toggles, grouped navigation, a command palette and quick capture.
+- [`docs/research/`](docs/research/README.md): the evidence library behind every feature and design rule, with each source checked and graded.
+- `node scripts/check-content-links.mjs` re-checks every research, quote and photo link.
