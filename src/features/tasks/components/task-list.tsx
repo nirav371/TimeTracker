@@ -1,7 +1,7 @@
 "use client"
 
 import { useOptimistic, useState } from "react"
-import { Bell, CalendarClock, Check, CircleDot, Ellipsis, Flag, Pause, Pencil, Play, Plus, RotateCcw, Sun, Sunrise, Timer, Trash2 } from "lucide-react"
+import { Bell, CalendarClock, Check, CircleDot, Star, Ellipsis, Flag, Pause, Pencil, Play, Plus, RotateCcw, Sun, Sunrise, Timer, Trash2 } from "lucide-react"
 import { useLayout } from "@/components/layout/layout-context"
 import { SwipeRow } from "@/components/swipe-row"
 import { categoryMap, CategoryTag } from "@/components/shared"
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useShell } from "@/components/layout/shell"
 import { describeReminder, reminderPresets } from "@/lib/captures"
+import { isImportant } from "@/lib/priorities"
 import { remindAboutTask } from "@/features/captures/actions"
 import { Input } from "@/components/ui/input"
 import { useAction } from "@/hooks/use-action"
@@ -52,8 +53,8 @@ type Props = {
 }
 
 export function TaskList({ tasks, categories, today, tz, openTasks, emptyText = "No tasks here.", quickAddDue, compact }: Props) {
-  const [optimistic, setOptimisticStatus] = useOptimistic(tasks, (state: Task[], u: { id: string; status: TaskStatus }) =>
-    state.map((t) => (t.id === u.id ? { ...t, status: u.status } : t)),
+  const [optimistic, setOptimisticStatus] = useOptimistic(tasks, (state: Task[], u: { id: string; status?: TaskStatus; priority?: number }) =>
+    state.map((t) => (t.id === u.id ? { ...t, status: u.status ?? t.status, priority: u.priority ?? t.priority } : t)),
   )
   const [dialog, setDialog] = useState<TaskDialogState>(null)
   const [blockSeed, setBlockSeed] = useState<BlockSeed | null>(null)
@@ -65,6 +66,16 @@ export function TaskList({ tasks, categories, today, tz, openTasks, emptyText = 
   const phone = useLayout() === "phone"
   const canRemind = useShell().enabled.includes("reminders")
   const presets = now ? reminderPresets(now, tz) : []
+
+  /** The star: important (P2) or not (P3). P1 stays P1 when starred. */
+  function toggleImportant(task: Task) {
+    const priority = isImportant(task) ? 3 : 2
+    const { title, notes, categoryId, dueDate, estimateMinutes } = task
+    run(async () => {
+      setOptimisticStatus({ id: task.id, priority })
+      return updateTask(task.id, { title, notes, categoryId, priority, dueDate, estimateMinutes })
+    })
+  }
 
   function setDue(task: Task, dueDate: string) {
     const { title, notes, categoryId, priority, estimateMinutes } = task
@@ -165,6 +176,19 @@ export function TaskList({ tasks, categories, today, tz, openTasks, emptyText = 
                     )}
                   </div>
                 </button>
+                {!done && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    // A toggle keeps one name; aria-pressed says whether it's on.
+                    aria-pressed={isImportant(task)}
+                    aria-label={`Important: ${task.title}`}
+                    title={isImportant(task) ? "Important" : "Mark important"}
+                    onClick={() => toggleImportant(task)}
+                  >
+                    <Star className={isImportant(task) ? "fill-amber-400 text-amber-500" : "text-muted-foreground"} />
+                  </Button>
+                )}
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${task.title}`} />}>
                     <Ellipsis />

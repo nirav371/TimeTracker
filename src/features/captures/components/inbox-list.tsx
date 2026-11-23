@@ -108,11 +108,11 @@ export function InboxList({ items, tz, renderedAt, canRemind }: { items: Capture
                   tz={tz}
                   current={c.doneAt ? null : c.remindAt}
                   onPick={(at) => remind(c, at)}
-                  trigger={<Button variant="ghost" size={phone ? "icon" : "icon-sm"} aria-label="Remind me" title="Remind me" />}
+                  trigger={<Button variant="ghost" size="icon-sm" className={cn(phone && "size-11")} aria-label="Remind me" title="Remind me" />}
                 />
               )}
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size={phone ? "icon" : "icon-sm"} aria-label={`More for “${c.text.slice(0, 40)}”`} />}>
+                <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className={cn(phone && "size-11")} aria-label={`More for “${c.text.slice(0, 40)}”`} />}>
                   <Ellipsis />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-44">

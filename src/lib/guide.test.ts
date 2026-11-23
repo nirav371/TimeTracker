@@ -12,7 +12,7 @@ function input(p: Partial<GuideInput>): GuideInput {
     now: at(10),
     tz,
     dayEndHour: 23,
-    enabled: ["dashboard", "tasks", "planner", "habits", "focus", "review", "guide", "science", "capture", "reminders"],
+    enabled: ["dashboard", "tasks", "planner", "habits", "focus", "review", "guide", "science", "capture", "reminders", "top3", "matrix"],
     blocks: [],
     tasks: [],
     today: day,
@@ -83,6 +83,18 @@ describe("guide", () => {
     expect(ids({ inbox: { count: 6, oldestDays: 0 } })).toContain("sort-inbox")
     expect(ids({ inbox: { count: 1, oldestDays: 4 } })).toContain("sort-inbox")
     expect(ids({ inbox: { count: 0, oldestDays: null } })).not.toContain("sort-inbox")
+  })
+
+  it("asks for a Top 3 in the morning and celebrates when it is done", () => {
+    expect(ids({ top3: { picked: 0, done: 0 } })).toContain("pick-top3")
+    expect(ids({ top3: { picked: 0, done: 0 }, now: at(15) })).not.toContain("pick-top3")
+    expect(ids({ top3: { picked: 3, done: 3 } })).toContain("top3-done")
+    expect(ids({ top3: { picked: 3, done: 1 } })).not.toContain("top3-done")
+  })
+
+  it("nudges important work that has no time yet", () => {
+    expect(guide(input({ importantUnscheduled: 2 })).find((s) => s.id === "schedule-important")?.title).toBe("2 important tasks have no time yet")
+    expect(ids({ importantUnscheduled: 0 })).not.toContain("schedule-important")
   })
 
   it("offers an evening review only once it is evening and none exists", () => {

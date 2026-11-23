@@ -6,7 +6,8 @@ describe("command registry", () => {
   it("has unique, dotted names", () => {
     const names = COMMANDS.map((c) => c.name)
     expect(new Set(names).size).toBe(names.length)
-    for (const name of names) expect(name).toMatch(/^[a-z]+\.[a-zA-Z]+$/)
+    // feature.verb, e.g. tasks.create or top3.set
+    for (const name of names) expect(name).toMatch(/^[a-z][a-z0-9]*\.[a-zA-Z]+$/)
   })
 
   it("describes every command for people and for the assistant", () => {

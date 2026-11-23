@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils"
 import { dayOfWeek, formatDuration, formatTime, minutesBetween, WEEKDAY_SHORT } from "@/lib/time"
 import type { WidgetId } from "@/lib/widgets"
 import { InboxWidget } from "@/features/captures/components/inbox-widget"
+import { Top3Card } from "@/features/top3/components/top3-card"
 import { DayRibbon } from "./components/day-ribbon"
 import { HabitTiles } from "./components/habit-tiles"
 import { NowCard } from "./components/now-card"
@@ -341,6 +342,10 @@ function RibbonWidget({ blocks, categories, tz, today, settings, now }: TodayDat
   return <DayRibbon blocks={blocks} categories={categories} tz={tz} today={today} dayStartHour={settings.dayStartHour} dayEndHour={settings.dayEndHour} renderedAt={now} />
 }
 
+function Top3Widget({ top3, top3CarryOver, open, today }: TodayData) {
+  return <Top3Card date={today} picked={top3} open={open} carryOver={top3CarryOver} />
+}
+
 function InboxWidgetCard({ inbox, reminders, tz, now, enabled }: TodayData) {
   return <InboxWidget reminders={reminders} inbox={inbox.latest} inboxCount={inbox.count} tz={tz} renderedAt={now} showReminders={enabled.includes("reminders")} />
 }
@@ -349,6 +354,7 @@ export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> 
   moment: MomentWidget,
   ribbon: RibbonWidget,
   inbox: InboxWidgetCard,
+  top3: Top3Widget,
   guide: GuideWidget,
   stats: StatsWidget,
   now: NowWidget,

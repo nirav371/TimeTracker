@@ -52,6 +52,21 @@ export function focusMinutesOutsideBlocks(session: Pick<FocusSession, "startedAt
   return Math.max(0, Math.round((iv.end - iv.start - overlapMs(iv, doneBlocks)) / 60_000))
 }
 
+/**
+ * Minutes actually spent on each task: its done and partly-done blocks, plus
+ * focus sessions on it that fall outside those blocks (never counted twice).
+ */
+export function taskActualMinutes(taskBlocks: TimeBlock[], taskFocus: FocusSession[]): Map<string, number> {
+  const actual = new Map<string, number>()
+  const add = (id: string, n: number) => actual.set(id, (actual.get(id) ?? 0) + n)
+  for (const b of taskBlocks) if (b.taskId) add(b.taskId, blockActualMinutes(b))
+  const done = mergeIntervals(
+    taskBlocks.filter((b) => b.status === "done" || b.status === "partial").map((b) => ({ start: b.startsAt.getTime(), end: b.endsAt.getTime() })),
+  )
+  for (const f of taskFocus) if (f.taskId && f.kind === "focus") add(f.taskId, focusMinutesOutsideBlocks(f, done))
+  return actual
+}
+
 export type InsightsInput = {
   from: string
   to: string
@@ -244,16 +259,7 @@ export function computeInsights(input: InsightsInput): Insights {
   const habitMet = habits.reduce((s, h) => s + h.met, 0)
 
   // Estimate accuracy for tasks finished in range that had an estimate.
-  const taskActual = new Map<string, number>()
-  for (const b of input.taskBlocks) if (b.taskId) add(taskActual, b.taskId, blockActualMinutes(b))
-  const taskDoneIntervals = mergeIntervals(
-    input.taskBlocks
-      .filter((b) => b.status === "done" || b.status === "partial")
-      .map((b) => ({ start: b.startsAt.getTime(), end: b.endsAt.getTime() })),
-  )
-  for (const f of input.taskFocus) {
-    if (f.taskId && f.kind === "focus") add(taskActual, f.taskId, focusMinutesOutsideBlocks(f, taskDoneIntervals))
-  }
+  const taskActual = taskActualMinutes(input.taskBlocks, input.taskFocus)
   const compared = input.tasksDone.filter((t) => t.estimateMinutes && (taskActual.get(t.id) ?? 0) > 0)
   const estimate = compared.reduce((s, t) => s + (t.estimateMinutes ?? 0), 0)
   const actual = compared.reduce((s, t) => s + (taskActual.get(t.id) ?? 0), 0)

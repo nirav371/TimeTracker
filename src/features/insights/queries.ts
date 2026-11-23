@@ -17,7 +17,7 @@ async function listTasksCompleted(start: Date, end: Date): Promise<DoneTask[]> {
     where status = 'done' and completed_at >= ${start} and completed_at < ${end}`
 }
 
-async function listTaskTime(taskIds: string[]): Promise<{ blocks: TimeBlock[]; focus: FocusSession[] }> {
+export async function listTaskTime(taskIds: string[]): Promise<{ blocks: TimeBlock[]; focus: FocusSession[] }> {
   if (taskIds.length === 0) return { blocks: [], focus: [] }
   const sql = await readSql()
   const [blocks, focus] = await Promise.all([

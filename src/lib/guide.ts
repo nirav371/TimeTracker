@@ -35,6 +35,10 @@ export type GuideInput = {
   inbox?: { count: number; oldestDays: number | null }
   /** Reminders whose time has come and that aren't done. */
   remindersDue?: number
+  /** Today's Top 3: how many picked, how many done. */
+  top3?: { picked: number; done: number }
+  /** Important tasks not due yet and with no time planned (the matrix's "Schedule" quadrant). */
+  importantUnscheduled?: number
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -168,6 +172,45 @@ export function guide(input: GuideInput): Suggestion[] {
       action: { label: "See reminders", href: "/inbox?tab=reminders" },
       science: ["einstein-mcdaniel-1990-prospective-memory"],
       priority: 88,
+    })
+  }
+
+  // Top 3: pick in the morning, celebrate when done.
+  const top3 = input.top3
+  if (has("top3") && top3) {
+    if (top3.picked === 0 && minute < 13 * 60) {
+      out.push({
+        id: "pick-top3",
+        tone: "nudge",
+        title: "Pick your Top 3 for today",
+        body: "Three things that would make today a good day. A short, specific list is easier to finish than a long one.",
+        action: { label: "Pick them", href: "/today#top3" },
+        science: ["cowan-2001-magical-number-4", "locke-latham-2002-goal-setting"],
+        priority: 62,
+      })
+    } else if (top3.picked > 0 && top3.done === top3.picked) {
+      out.push({
+        id: "top3-done",
+        tone: "celebrate",
+        title: top3.picked === 3 ? "Top 3 done" : "Your priorities are done",
+        body: "That's a good day already. Anything else is a bonus.",
+        science: ["kivetz-2006-goal-gradient"],
+        priority: 5,
+      })
+    }
+  }
+
+  // Important work quietly slips while urgent things shout.
+  const unscheduled = input.importantUnscheduled ?? 0
+  if (has("matrix") && unscheduled > 0) {
+    out.push({
+      id: "schedule-important",
+      tone: "nudge",
+      title: `${plural(unscheduled, "important task")} ${unscheduled === 1 ? "has" : "have"} no time yet`,
+      body: "Important-but-not-urgent work is what urgency crowds out. Give one of them a time before it turns urgent.",
+      action: { label: "Open the matrix", href: "/tasks?view=matrix" },
+      science: ["zhu-2018-mere-urgency", "gollwitzer-sheeran-2006-ii-meta"],
+      priority: 48,
     })
   }
 

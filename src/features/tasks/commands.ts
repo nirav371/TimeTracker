@@ -18,7 +18,7 @@ export type TaskInput = z.input<typeof taskFields>
 export const createTask = defineCommand({
   name: "tasks.create",
   title: "Create a task",
-  description: "Adds a task. Priority 1 is most urgent, 4 is someday. Due date is yyyy-MM-dd; estimate is in minutes.",
+  description: "Adds a task. Priority 1 and 2 mean important (P1 most), 3 normal, 4 someday; urgency comes from the due date (yyyy-MM-dd). Estimate is in minutes.",
   feature: "tasks",
   kind: "write",
   input: taskFields,

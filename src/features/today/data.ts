@@ -11,7 +11,9 @@ import type { Capture } from "@/lib/captures"
 import { getReview } from "@/features/review/queries"
 import { appliedRoutineIds, listRoutines } from "@/features/routines/queries"
 import { getEnabledFeatures, getSettings, listCategories, type AppSettings } from "@/features/settings/queries"
-import { listDoneTasks, listOpenTasks } from "@/features/tasks/queries"
+import { listDoneTasks, listOpenTasks, listUnscheduledTaskIds } from "@/features/tasks/queries"
+import { listTop3 } from "@/features/top3/queries"
+import { isImportant, isUrgent } from "@/lib/priorities"
 import { guide, type Suggestion } from "@/lib/guide"
 import { computeInsights, type Insights } from "@/lib/insights"
 import { isScheduled } from "@/lib/streaks"
@@ -55,6 +57,9 @@ export type TodayData = {
   inbox: { count: number; oldest: Date | null; latest: Capture[] }
   /** Open reminders due by the end of today. */
   reminders: Capture[]
+  /** Today's Top 3, and yesterday's unfinished ones to carry over. */
+  top3: Task[]
+  top3CarryOver: Task[]
 }
 
 export async function loadToday(layout: Layout): Promise<TodayData> {
@@ -71,7 +76,7 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
   const weekStart = startOfWeek(today, settings.weekStart)
   const bucket = bucketForMinutes(minutesOfDay(now, tz))
 
-  const [categories, blocks, open, allHabits, logs, focus, routines, applied, review, done, week, quotes, inboxInfo, latestInbox, openReminders] = await Promise.all([
+  const [categories, blocks, open, allHabits, logs, focus, routines, applied, review, done, week, quotes, inboxInfo, latestInbox, openReminders, top3, top3Yesterday, unscheduledIds] = await Promise.all([
     listCategories(),
     listBlocks(start, end),
     listOpenTasks(),
@@ -87,6 +92,9 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     has("capture") ? inboxSummary() : Promise.resolve({ count: 0, oldest: null }),
     has("capture") && shows("inbox") ? listCaptures("inbox") : Promise.resolve([]),
     has("reminders") ? listOpenReminders() : Promise.resolve([]),
+    has("top3") ? listTop3(today) : Promise.resolve([]),
+    has("top3") ? listTop3(yesterday) : Promise.resolve([]),
+    has("matrix") ? listUnscheduledTaskIds(now) : Promise.resolve(new Set<string>()),
   ])
 
   const totals = computeInsights({
@@ -131,6 +139,8 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     hasDailyReview: review !== null,
     inbox: { count: inboxInfo.count, oldestDays: inboxInfo.oldest ? Math.floor((now.getTime() - inboxInfo.oldest.getTime()) / 86_400_000) : null },
     remindersDue: openReminders.filter((r) => r.remindAt && r.remindAt <= now).length,
+    top3: { picked: top3.length, done: top3.filter((t) => t.status === "done").length },
+    importantUnscheduled: open.filter((t) => isImportant(t) && !isUrgent(t, today) && unscheduledIds.has(t.id)).length,
   })
 
   return {
@@ -159,5 +169,7 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     quotes,
     inbox: { ...inboxInfo, latest: latestInbox.slice(0, 3) },
     reminders: openReminders.filter((r) => r.remindAt && dateKey(r.remindAt, tz) <= today),
+    top3,
+    top3CarryOver: top3Yesterday.filter((t) => t.status !== "done" && !top3.some((p) => p.id === t.id)),
   }
 }

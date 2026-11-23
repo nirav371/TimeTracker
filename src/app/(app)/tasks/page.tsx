@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import { PageHeader } from "@/components/shared"
 import { SegmentLinks } from "@/components/segment-links"
-import { getSettings, listCategories } from "@/features/settings/queries"
+import { getEnabledFeatures, getSettings, listCategories } from "@/features/settings/queries"
+import { TaskMatrix } from "@/features/tasks/components/task-matrix"
 import { listDoneTasks, listOpenTasks } from "@/features/tasks/queries"
 import { TaskList } from "@/features/tasks/components/task-list"
 import { NewTaskButton } from "@/features/tasks/components/new-task-button"
@@ -14,15 +15,18 @@ export const metadata: Metadata = { title: "Tasks" }
 
 const VIEWS = {
   today: { label: "Today", empty: "Nothing due today or overdue." },
-  inbox: { label: "Inbox", empty: "Inbox zero. Tasks without a due date land here." },
+  inbox: { label: "No date", empty: "Tasks without a due date land here." },
   upcoming: { label: "Upcoming", empty: "Nothing scheduled for later." },
+  matrix: { label: "Matrix", empty: "" },
   done: { label: "Done", empty: "Completed tasks will show up here." },
 } as const
 type View = keyof typeof VIEWS
 
 export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const params = await searchParams
-  const view: View = typeof params.view === "string" && params.view in VIEWS ? (params.view as View) : "today"
+  const enabled = await getEnabledFeatures()
+  const views = (Object.keys(VIEWS) as View[]).filter((v) => v !== "matrix" || enabled.includes("matrix"))
+  const view: View = typeof params.view === "string" && views.includes(params.view as View) ? (params.view as View) : "today"
   const categoryId = typeof params.cat === "string" ? params.cat : null
 
   const [settings, categories, open, done] = await Promise.all([
@@ -37,6 +41,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
     today: open.filter((t) => t.dueDate && t.dueDate <= today),
     inbox: open.filter((t) => !t.dueDate),
     upcoming: open.filter((t) => t.dueDate && t.dueDate > today),
+    matrix: open,
     done,
   }
   const tasks = byView[view].filter((t) => !categoryId || t.categoryId === categoryId)
@@ -53,19 +58,27 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SegmentLinks
           className="max-w-full overflow-x-auto"
-          items={(Object.keys(VIEWS) as View[]).map((v) => ({
+          items={views.map((v) => ({
             href: href(v),
             active: v === view,
             label: (
               <>
                 {VIEWS[v].label}
-                {v !== "done" && <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{byView[v].length}</span>}
+                {v !== "done" && v !== "matrix" && <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{byView[v].length}</span>}
               </>
             ),
           }))}
         />
         <CategoryFilter categories={categories} value={categoryId} baseHref={`/tasks?view=${view}`} />
       </div>
+      {view === "matrix" ? (
+        <>
+          <div className="mb-4 flex justify-end">
+            <WhyThisWorks ids={["zhu-2018-mere-urgency", "eisenhower-1954-urgent-important"]} label="Why a matrix" />
+          </div>
+          <TaskMatrix tasks={tasks} categories={categories} today={today} />
+        </>
+      ) : (
       <TaskList
         tasks={tasks}
         categories={categories}
@@ -75,6 +88,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         emptyText={VIEWS[view].empty}
         quickAddDue={view === "done" ? undefined : view === "today" ? today : null}
       />
+      )}
       <PageQuote context="tasks" />
     </>
   )

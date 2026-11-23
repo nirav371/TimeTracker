@@ -73,13 +73,25 @@ Phones and computers get separate designs ([`src/lib/layout.ts`](../src/lib/layo
 - In a page (server component): `const layout = await getLayout()` from [`src/features/settings/appearance.ts`](../src/features/settings/appearance.ts). Load the data once, then render the phone or desktop view. Focus and Planner are examples.
 - In a client component: `useLayout()` from [`src/components/layout/layout-context.ts`](../src/components/layout/layout-context.ts).
 - Dialogs become bottom sheets on the phone by themselves. Pass `sheet={false}` to opt out, as the command palette does.
-- Phone targets are 44px. Use `useHaptics()` for a light vibration on meaningful actions. It respects the Vibration setting.
+- Phone targets are 44px: give small icon buttons `className={cn(phone && "size-11")}` (the `icon` button size is only 32px). A checkbox can keep its look and grow its hit area with `after:-inset-2.5`. Use `useHaptics()` for a light vibration on meaningful actions. It respects the Vibration setting.
 
 ## Make a list draggable
 
 1. Render it with `SortableList` from [`src/components/dnd/sortable-list.tsx`](../src/components/dnd/sortable-list.tsx): pass `items`, a `name` for each item, `renderItem` (put the `handle` it gives you somewhere visible) and `onReorder(ids)`. Mouse, long-press touch, keyboard and screen-reader announcements are built in.
 2. Save with a reorder command that takes the full ordered list of ids (`orderedIds` in [`src/lib/schemas.ts`](../src/lib/schemas.ts)), like `habits.reorder`.
 3. Always add a one-click alternative, such as Move up / Move down buttons or menu items using `moveBy()` from [`src/lib/order.ts`](../src/lib/order.ts). Dragging must never be the only way (WCAG 2.5.7).
+
+Building your own drag (not a sorted list), like the matrix in [`task-matrix.tsx`](../src/features/tasks/components/task-matrix.tsx):
+- Give `DndContext` an `id` from `useId()`, or its generated aria ids differ between server and client and React reports a hydration error.
+- Use only the mouse and touch sensors, and handle the keyboard on the drag handle yourself (Space/Enter to pick up and drop, arrows to move, Escape to cancel, announced in an `aria-live` region). dnd-kit's `KeyboardSensor` scrolls the page instead of moving the item on long pages.
+- Keep a menu that does the same move, and offer Undo for anything that changes dates.
+
+## Work with priorities
+
+Importance and urgency come from data tasks already have ([`src/lib/priorities.ts`](../src/lib/priorities.ts)): `isImportant` is P1 or P2, `isUrgent` is due by tomorrow or overdue. Don't add a separate flag.
+- To place a task in the matrix use `quadrantOf`; to move it use `moveToQuadrant`, which returns only the fields that need to change.
+- To read or set a day's Top 3 use `listTop3(date)` and the `top3.set` command ([`src/features/top3/`](../src/features/top3/)). It takes up to three task ids in order and replaces that day's list.
+- Estimate nudges: `calibrate(samples, categoryId)` then `estimateNudge(minutes, calibration)`, with samples from `estimateHistory()` in [`src/features/tasks/calibration.ts`](../src/features/tasks/calibration.ts). Only nudge a value the person just typed.
 
 ## Add a keyboard shortcut
 

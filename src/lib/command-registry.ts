@@ -3,6 +3,7 @@ import { z } from "zod"
 import { FOCUS_COMMANDS } from "@/features/focus/commands"
 import { QUOTE_COMMANDS } from "@/features/quotes/commands"
 import { CAPTURE_COMMANDS } from "@/features/captures/commands"
+import { TOP3_COMMANDS } from "@/features/top3/commands"
 import { HABIT_COMMANDS } from "@/features/habits/commands"
 import { PLANNER_COMMANDS } from "@/features/planner/commands"
 import { REVIEW_COMMANDS } from "@/features/review/commands"
@@ -24,6 +25,7 @@ export const COMMANDS: readonly Command[] = [
   ...SETTINGS_COMMANDS,
   ...QUOTE_COMMANDS,
   ...CAPTURE_COMMANDS,
+  ...TOP3_COMMANDS,
 ] as readonly Command[]
 
 export function getCommand(name: string): Command | undefined {
