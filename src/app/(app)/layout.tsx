@@ -5,6 +5,7 @@ import { ShellProvider } from "@/components/layout/shell"
 import { getAppearanceContext, getLayout } from "@/features/settings/appearance"
 import { getEnabledFeatures, getSettings } from "@/features/settings/queries"
 import { loadRail, type RailData } from "@/features/today/rail"
+import { inboxSummary, listOpenReminders } from "@/features/captures/queries"
 
 // Two designs, one brain: the server picks the phone or desktop shell for this
 // device (see src/lib/layout.ts). Pages pick their own views the same way.
@@ -55,6 +56,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const [enabled, { appearance, photo }, layout, settings] = await Promise.all([getEnabledFeatures(), getAppearanceContext(), getLayout(), getSettings()])
   // The Now rail is desktop only, so the phone never pays for its data.
   const rail = layout === "desktop" ? await loadRail() : null
+  // Reminders due within a day go to the watcher; the inbox count goes to the nav badge.
+  const [reminders, inbox] = await Promise.all([
+    enabled.includes("reminders") ? listOpenReminders(24) : Promise.resolve([]),
+    enabled.includes("capture") ? inboxSummary() : Promise.resolve({ count: 0, oldest: null }),
+  ])
   return (
     <ShellProvider
       enabled={enabled}
@@ -62,6 +68,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       shortcuts={appearance.shortcuts}
       haptics={appearance.haptics}
       tz={settings.timezone}
+      reminders={reminders}
+      inboxCount={inbox.count}
       themeChoice={appearance.theme}
       photoCredit={photo ? { name: photo.photographer, profile: photo.profile } : null}
     >

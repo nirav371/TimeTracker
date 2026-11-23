@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Check, Inbox, Sun, Sunrise } from "lucide-react"
+import { Check, Inbox, NotebookPen, Sun, Sunrise } from "lucide-react"
 import { useHaptics } from "@/components/layout/layout-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -9,10 +9,12 @@ import { useAction } from "@/hooks/use-action"
 import { addDays, today } from "@/lib/time"
 import { cn } from "@/lib/utils"
 import { createTask } from "@/features/tasks/actions"
+import { createCapture } from "@/features/captures/actions"
 
-type When = "inbox" | "today" | "tomorrow"
+type When = "inbox" | "note" | "today" | "tomorrow"
 const WHEN: { id: When; label: string; icon: typeof Inbox }[] = [
   { id: "inbox", label: "Inbox", icon: Inbox },
+  { id: "note", label: "Note", icon: NotebookPen },
   { id: "today", label: "Today", icon: Sun },
   { id: "tomorrow", label: "Tomorrow", icon: Sunrise },
 ]
@@ -22,7 +24,7 @@ const WHEN: { id: When; label: string; icon: typeof Inbox }[] = [
  * due, and keep going; the sheet stays open for the next one. Voice and the
  * assistant will live here later.
  */
-export function CaptureSheet({ open, onOpenChange, tz }: { open: boolean; onOpenChange: (open: boolean) => void; tz: string }) {
+export function CaptureSheet({ open, onOpenChange, tz, toInbox }: { open: boolean; onOpenChange: (open: boolean) => void; tz: string; /** The capture inbox is on: Inbox and Note save captures. */ toInbox: boolean }) {
   const [text, setText] = useState("")
   const [when, setWhen] = useState<When>("inbox")
   const [added, setAdded] = useState<string[]>([])
@@ -34,7 +36,10 @@ export function CaptureSheet({ open, onOpenChange, tz }: { open: boolean; onOpen
     if (!title) return
     const day = today(tz)
     const dueDate = when === "today" ? day : when === "tomorrow" ? addDays(day, 1) : null
-    const ok = await run(() => createTask({ title, dueDate }))
+    // Inbox and Note are captures to sort later; Today and Tomorrow are tasks straight away.
+    const ok = await run(() =>
+      toInbox && (when === "inbox" || when === "note") ? createCapture(text, when) : createTask({ title, dueDate }),
+    )
     if (ok) {
       buzz(10)
       setAdded((list) => [title, ...list].slice(0, 3))
@@ -79,8 +84,8 @@ export function CaptureSheet({ open, onOpenChange, tz }: { open: boolean; onOpen
             enterKeyHint="done"
             className="w-full resize-none rounded-xl border border-input bg-background/40 px-4 py-3 text-lg outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
           />
-          <div role="radiogroup" aria-label="When is it due?" className="grid grid-cols-3 gap-2">
-            {WHEN.map((w) => (
+          <div role="radiogroup" aria-label="Where should it go?" className={cn("grid gap-2", toInbox ? "grid-cols-4" : "grid-cols-3")}>
+            {WHEN.filter((w) => toInbox || w.id !== "note").map((w) => (
               <button
                 key={w.id}
                 type="button"
@@ -88,7 +93,7 @@ export function CaptureSheet({ open, onOpenChange, tz }: { open: boolean; onOpen
                 aria-checked={when === w.id}
                 onClick={() => setWhen(w.id)}
                 className={cn(
-                  "flex h-11 items-center justify-center gap-1.5 rounded-xl border text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex h-12 flex-col items-center justify-center gap-0.5 rounded-xl border text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   when === w.id ? "border-primary bg-primary/15 text-foreground" : "border-border text-muted-foreground",
                 )}
               >
@@ -98,7 +103,7 @@ export function CaptureSheet({ open, onOpenChange, tz }: { open: boolean; onOpen
             ))}
           </div>
           <Button type="submit" className="h-12 text-base" disabled={pending || !text.trim()}>
-            Add task
+            {toInbox && when === "inbox" ? "Add to inbox" : toInbox && when === "note" ? "Save note" : "Add task"}
           </Button>
         </form>
         {added.length > 0 && (

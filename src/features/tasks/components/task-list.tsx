@@ -1,7 +1,7 @@
 "use client"
 
 import { useOptimistic, useState } from "react"
-import { CalendarClock, Check, CircleDot, Ellipsis, Flag, Pause, Pencil, Play, Plus, RotateCcw, Sun, Sunrise, Timer, Trash2 } from "lucide-react"
+import { Bell, CalendarClock, Check, CircleDot, Ellipsis, Flag, Pause, Pencil, Play, Plus, RotateCcw, Sun, Sunrise, Timer, Trash2 } from "lucide-react"
 import { useLayout } from "@/components/layout/layout-context"
 import { SwipeRow } from "@/components/swipe-row"
 import { categoryMap, CategoryTag } from "@/components/shared"
@@ -12,8 +12,14 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useShell } from "@/components/layout/shell"
+import { describeReminder, reminderPresets } from "@/lib/captures"
+import { remindAboutTask } from "@/features/captures/actions"
 import { Input } from "@/components/ui/input"
 import { useAction } from "@/hooks/use-action"
 import { useNow } from "@/hooks/use-now"
@@ -57,6 +63,8 @@ export function TaskList({ tasks, categories, today, tz, openTasks, emptyText = 
   const cats = categoryMap(categories)
   // On the phone, rows swipe: right to complete, left to move to today (or tomorrow).
   const phone = useLayout() === "phone"
+  const canRemind = useShell().enabled.includes("reminders")
+  const presets = now ? reminderPresets(now, tz) : []
 
   function setDue(task: Task, dueDate: string) {
     const { title, notes, categoryId, priority, estimateMinutes } = task
@@ -179,6 +187,25 @@ export function TaskList({ tasks, categories, today, tz, openTasks, emptyText = 
                         <CalendarClock />
                         Schedule time
                       </DropdownMenuItem>
+                    )}
+                    {!done && canRemind && presets.length > 0 && (
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          <Bell />
+                          Remind me
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="min-w-52">
+                          {presets.map((p) => (
+                            <DropdownMenuItem
+                              key={p.id}
+                              onClick={() => run(() => remindAboutTask(task.id, p.at.toISOString()), `Reminder set for ${describeReminder(p.at, new Date(), tz).toLowerCase()}`)}
+                            >
+                              <span className="flex-1">{p.label}</span>
+                              <span className="text-xs text-muted-foreground tabular-nums">{now && describeReminder(p.at, now, tz)}</span>
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
                     )}
                     <DropdownMenuItem onClick={() => setDialog({ task })}>
                       <Pencil />

@@ -94,6 +94,11 @@ Add it to `useShortcuts` and the `SHORTCUTS` list in [`src/components/layout/sho
 
 The new widget appears for everyone automatically, at its place in the registry, even on a Today someone has already arranged. In **Customize** (on Today, or "Customize dashboard" in the ⌘K palette) it can be dragged, made half or full width on desktop, or hidden; it disappears while its feature is off. A half-width widget left alone in a row stretches to full width.
 
+## Capture and reminders from a new place
+
+- To capture from anywhere new, call `createCapture(text, "inbox")` from [`src/features/captures/actions.ts`](../src/features/captures/actions.ts) (or `"note"`). Fall back to `createTask` when the `capture` feature is off, as the palette, phone sheet and Now rail do.
+- To offer "Remind me", use `RemindMenu` from [`src/features/captures/components/remind-menu.tsx`](../src/features/captures/components/remind-menu.tsx): quick times plus a custom date and time, in your timezone. Tasks use `remindAboutTask`. The `ReminderWatcher` in the shell shows reminders when they're due; you don't need to do anything else.
+
 ## Add a Guide rule
 
 The Guide card on Today runs plain rules over today's data ([`src/lib/guide.ts`](../src/lib/guide.ts)).

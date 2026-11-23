@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Check, Keyboard, LayoutGrid, ListPlus, Palette, Quote, Settings2, SlidersHorizontal, Timer, ToggleRight } from "lucide-react"
+import { Check, Inbox, Keyboard, LayoutGrid, ListPlus, Palette, Quote, Settings2, SlidersHorizontal, Timer, ToggleRight } from "lucide-react"
 import {
   Command,
   CommandDialog,
@@ -19,6 +19,9 @@ import { applyAppearance } from "@/lib/appearance-client"
 import type { Layout } from "@/lib/layout"
 import { THEMES, type ThemeChoice } from "@/lib/themes"
 import { createTask } from "@/features/tasks/actions"
+import { createCapture } from "@/features/captures/actions"
+import { ReminderWatcher } from "@/features/captures/components/reminder-watcher"
+import type { Capture } from "@/lib/captures"
 import { updateAppearance } from "@/features/settings/actions"
 import { HapticsContext, LayoutContext } from "./layout-context"
 import { CaptureSheet } from "./capture-sheet"
@@ -29,6 +32,8 @@ export type PhotoCredit = { name: string; profile: string } | null
 
 type ShellState = {
   enabled: readonly string[]
+  /** Items waiting in the capture inbox (for the nav badge). */
+  inboxCount: number
   /** Which design this page is rendered in. */
   layout: Layout
   themeChoice: ThemeChoice
@@ -51,6 +56,8 @@ export function ShellProvider({
   shortcuts,
   haptics,
   tz,
+  reminders,
+  inboxCount,
   themeChoice: initialTheme,
   photoCredit,
   children,
@@ -63,6 +70,9 @@ export function ShellProvider({
   haptics: boolean
   /** Your timezone, so "today" and "tomorrow" mean your day. */
   tz: string
+  /** Reminders due in the next day, for the watcher. */
+  reminders: Capture[]
+  inboxCount: number
   themeChoice: ThemeChoice
   photoCredit: PhotoCredit
   children: ReactNode
@@ -103,8 +113,8 @@ export function ShellProvider({
   }, [])
 
   const value = useMemo(
-    () => ({ enabled, layout, themeChoice, photoCredit, openPalette, setTheme }),
-    [enabled, layout, themeChoice, photoCredit, openPalette, setTheme],
+    () => ({ enabled, inboxCount, layout, themeChoice, photoCredit, openPalette, setTheme }),
+    [enabled, inboxCount, layout, themeChoice, photoCredit, openPalette, setTheme],
   )
 
   return (
@@ -122,7 +132,8 @@ export function ShellProvider({
         onHelp={layout === "desktop" ? openHelp : undefined}
       />
       <ShortcutsDialog open={help} onOpenChange={setHelp} />
-      {layout === "phone" && <CaptureSheet open={capture} onOpenChange={setCapture} tz={tz} />}
+      {layout === "phone" && <CaptureSheet open={capture} onOpenChange={setCapture} tz={tz} toInbox={enabled.includes("capture")} />}
+      {enabled.includes("reminders") && <ReminderWatcher reminders={reminders} tz={tz} />}
       </HapticsContext.Provider>
       </LayoutContext.Provider>
     </ShellContext.Provider>
@@ -163,12 +174,22 @@ function CommandPalette({
     router.push(href)
   }
 
+  const toInbox = enabled.includes("capture")
+
   async function addTask() {
     if (!text) return
     const title = text
     close()
     const ok = await run(() => createTask({ title }))
     if (ok) toast.success("Added to Tasks", { description: title, action: { label: "Open", onClick: () => router.push("/tasks?view=inbox") } })
+  }
+
+  async function addToInbox() {
+    if (!text) return
+    const body = text
+    close()
+    const ok = await run(() => createCapture(body, "inbox"))
+    if (ok) toast.success("Added to your inbox", { description: body, action: { label: "Open", onClick: () => router.push("/inbox") } })
   }
 
   return (
@@ -259,16 +280,26 @@ function CommandPalette({
             </CommandGroup>
           </>
         )}
-        {/* Capture sits last and its search value never contains the typed text, so a
-            matching command wins Enter; with no match, Enter captures the text as a task. */}
+        {/* Capture sits last and its search values never contain the typed text, so a
+            matching command wins Enter; with no match, Enter captures the text (to the
+            inbox when it is on, otherwise as a task). */}
         {text && (
           <CommandGroup heading="Capture" forceMount>
+            {toInbox && (
+              <CommandItem forceMount value="capture-to-inbox" onSelect={addToInbox}>
+                <Inbox />
+                <span className="truncate">
+                  Add to inbox <span className="font-medium">“{text}”</span>
+                </span>
+                <CommandShortcut>↵</CommandShortcut>
+              </CommandItem>
+            )}
             <CommandItem forceMount value="capture-new-task" onSelect={addTask}>
               <ListPlus />
               <span className="truncate">
-                Add task <span className="font-medium">“{text}”</span>
+                Add as a task <span className="font-medium">“{text}”</span>
               </span>
-              <CommandShortcut>↵</CommandShortcut>
+              {!toInbox && <CommandShortcut>↵</CommandShortcut>}
             </CommandItem>
           </CommandGroup>
         )}

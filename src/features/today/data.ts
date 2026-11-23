@@ -6,6 +6,8 @@ import { listHabitLogs, listHabits } from "@/features/habits/queries"
 import { loadInsights, type InsightsReport } from "@/features/insights/queries"
 import { listBlocks } from "@/features/planner/queries"
 import { loadQuoteDeck } from "@/features/quotes/queries"
+import { inboxSummary, listCaptures, listOpenReminders } from "@/features/captures/queries"
+import type { Capture } from "@/lib/captures"
 import { getReview } from "@/features/review/queries"
 import { appliedRoutineIds, listRoutines } from "@/features/routines/queries"
 import { getEnabledFeatures, getSettings, listCategories, type AppSettings } from "@/features/settings/queries"
@@ -49,6 +51,10 @@ export type TodayData = {
   photo: Photo | null
   /** Quote of the moment plus a few more for shuffling, while Quotes is on. */
   quotes: QuoteItem[] | null
+  /** What's waiting in the inbox and since when (for the widget and the Guide). */
+  inbox: { count: number; oldest: Date | null; latest: Capture[] }
+  /** Open reminders due by the end of today. */
+  reminders: Capture[]
 }
 
 export async function loadToday(layout: Layout): Promise<TodayData> {
@@ -65,7 +71,7 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
   const weekStart = startOfWeek(today, settings.weekStart)
   const bucket = bucketForMinutes(minutesOfDay(now, tz))
 
-  const [categories, blocks, open, allHabits, logs, focus, routines, applied, review, done, week, quotes] = await Promise.all([
+  const [categories, blocks, open, allHabits, logs, focus, routines, applied, review, done, week, quotes, inboxInfo, latestInbox, openReminders] = await Promise.all([
     listCategories(),
     listBlocks(start, end),
     listOpenTasks(),
@@ -78,6 +84,9 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     shows("wins") ? listDoneTasks(50) : Promise.resolve([]),
     shows("week") ? loadInsights(weekStart, addDays(weekStart, 6)) : Promise.resolve(null),
     shows("moment") ? loadQuoteDeck(bucket) : Promise.resolve(null),
+    has("capture") ? inboxSummary() : Promise.resolve({ count: 0, oldest: null }),
+    has("capture") && shows("inbox") ? listCaptures("inbox") : Promise.resolve([]),
+    has("reminders") ? listOpenReminders() : Promise.resolve([]),
   ])
 
   const totals = computeInsights({
@@ -120,6 +129,8 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     })),
     focusMinutesToday: focusMinutes,
     hasDailyReview: review !== null,
+    inbox: { count: inboxInfo.count, oldestDays: inboxInfo.oldest ? Math.floor((now.getTime() - inboxInfo.oldest.getTime()) / 86_400_000) : null },
+    remindersDue: openReminders.filter((r) => r.remindAt && r.remindAt <= now).length,
   })
 
   return {
@@ -146,5 +157,7 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     week,
     photo: shows("moment") && has("photos") ? photoForMoment(today, minutesOfDay(now, tz)) : null,
     quotes,
+    inbox: { ...inboxInfo, latest: latestInbox.slice(0, 3) },
+    reminders: openReminders.filter((r) => r.remindAt && dateKey(r.remindAt, tz) <= today),
   }
 }

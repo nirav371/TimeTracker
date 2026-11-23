@@ -31,6 +31,10 @@ export type GuideInput = {
   habits: { name: string; scheduledToday: boolean; doneToday: boolean; missedYesterday: boolean }[]
   focusMinutesToday: number
   hasDailyReview: boolean
+  /** Items waiting in the capture inbox, and how many days the oldest has waited. */
+  inbox?: { count: number; oldestDays: number | null }
+  /** Reminders whose time has come and that aren't done. */
+  remindersDue?: number
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -150,6 +154,34 @@ export function guide(input: GuideInput): Suggestion[] {
       action: { label: "Review today", href: "/review?period=day" },
       science: ["macan-1994-process-model", "di-stefano-reflection"],
       priority: 55,
+    })
+  }
+
+  // Reminders you asked for, now due.
+  const due = input.remindersDue ?? 0
+  if (has("reminders") && due > 0) {
+    out.push({
+      id: "reminders-due",
+      tone: "nudge",
+      title: `${plural(due, "reminder")} ${due === 1 ? "is" : "are"} due`,
+      body: "You asked to be reminded. Deal with it now, or snooze it to a time that suits you better.",
+      action: { label: "See reminders", href: "/inbox?tab=reminders" },
+      science: ["einstein-mcdaniel-1990-prospective-memory"],
+      priority: 88,
+    })
+  }
+
+  // An inbox that keeps growing stops being a relief.
+  const inbox = input.inbox
+  if (has("capture") && inbox && inbox.count > 0 && (inbox.count >= 5 || (inbox.oldestDays ?? 0) >= 3)) {
+    out.push({
+      id: "sort-inbox",
+      tone: "nudge",
+      title: `${plural(inbox.count, "thing")} ${inbox.count === 1 ? "is" : "are"} waiting in your inbox`,
+      body: "Sorting takes a few minutes. Give each one a home (a task, a note or a time) and it stops nagging at you.",
+      action: { label: "Sort inbox", href: "/inbox" },
+      science: ["masicampo-baumeister-2011-plan-making", "risko-gilbert-2016-cognitive-offloading"],
+      priority: 45,
     })
   }
 

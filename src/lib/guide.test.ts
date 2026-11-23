@@ -12,7 +12,7 @@ function input(p: Partial<GuideInput>): GuideInput {
     now: at(10),
     tz,
     dayEndHour: 23,
-    enabled: ["dashboard", "tasks", "planner", "habits", "focus", "review", "guide", "science"],
+    enabled: ["dashboard", "tasks", "planner", "habits", "focus", "review", "guide", "science", "capture", "reminders"],
     blocks: [],
     tasks: [],
     today: day,
@@ -70,6 +70,19 @@ describe("guide", () => {
   it("suggests rest after about four hours of focus", () => {
     const s = guide(input({ focusMinutesToday: 250 }))
     expect(s.find((x) => x.id === "deep-work-ceiling")?.tone).toBe("rest")
+  })
+
+  it("raises due reminders near the top", () => {
+    const s = guide(input({ remindersDue: 2 }))
+    expect(s.find((x) => x.id === "reminders-due")?.title).toBe("2 reminders are due")
+    expect(ids({ remindersDue: 2, enabled: ["dashboard", "tasks"] })).not.toContain("reminders-due")
+  })
+
+  it("suggests sorting the inbox once it piles up or goes stale, not before", () => {
+    expect(ids({ inbox: { count: 2, oldestDays: 0 } })).not.toContain("sort-inbox")
+    expect(ids({ inbox: { count: 6, oldestDays: 0 } })).toContain("sort-inbox")
+    expect(ids({ inbox: { count: 1, oldestDays: 4 } })).toContain("sort-inbox")
+    expect(ids({ inbox: { count: 0, oldestDays: null } })).not.toContain("sort-inbox")
   })
 
   it("offers an evening review only once it is evening and none exists", () => {

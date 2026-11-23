@@ -69,6 +69,8 @@ function Logo() {
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon
+  const { inboxCount } = useShell()
+  const badge = item.href === "/inbox" && inboxCount > 0 ? inboxCount : null
   return (
     <Link
       href={item.href}
@@ -80,7 +82,12 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
     >
       {active && <span aria-hidden className="absolute top-1/2 -left-3 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary" />}
       <Icon className={cn("size-[18px] transition-colors", active ? "text-primary" : "text-sidebar-foreground/55 group-hover:text-sidebar-foreground/80")} />
-      {item.label}
+      <span className="flex-1">{item.label}</span>
+      {badge !== null && (
+        <span className="rounded-full bg-primary/15 px-1.5 text-[11px] font-medium text-primary tabular-nums" aria-label={`${badge} waiting`}>
+          {badge}
+        </span>
+      )}
     </Link>
   )
 }
@@ -167,7 +174,7 @@ export function Sidebar() {
  */
 export function MobileBar({ fallback = false }: { fallback?: boolean }) {
   const isActive = useIsActive()
-  const { enabled, openPalette } = useShell()
+  const { enabled, openPalette, inboxCount } = useShell()
   const items = visibleNav(enabled)
   const today = items.find((i) => i.href === "/today")
   const footer = items.filter((i) => i.group === "footer")
@@ -198,7 +205,8 @@ export function MobileBar({ fallback = false }: { fallback?: boolean }) {
           {groupItems.map(({ href, label, icon: ItemIcon }) => (
             <DropdownMenuItem key={href} nativeButton={false} render={<Link href={href} />}>
               <ItemIcon />
-              {label}
+              <span className="flex-1">{label}</span>
+              {href === "/inbox" && inboxCount > 0 && <span className="text-xs text-muted-foreground tabular-nums">{inboxCount}</span>}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>

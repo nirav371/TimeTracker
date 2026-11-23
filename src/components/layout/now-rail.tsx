@@ -13,6 +13,7 @@ import { HabitCheck } from "@/features/habits/components/habit-check"
 import { NowNext } from "@/features/today/components/now-next"
 import type { RailData } from "@/features/today/rail"
 import { createTask } from "@/features/tasks/actions"
+import { createCapture } from "@/features/captures/actions"
 import { formatCountdown, initialTimer, remaining, type TimerState } from "@/features/focus/timer"
 
 // The Now rail sits beside every desktop page (wide screens): the time, what
@@ -106,7 +107,7 @@ export function NowRail({ data }: { data: RailData }) {
     e.preventDefault()
     const text = title.trim()
     if (!text) return
-    const ok = await run(() => createTask({ title: text }), "Added to Tasks")
+    const ok = has("capture") ? await run(() => createCapture(text, "inbox"), "Added to your inbox") : await run(() => createTask({ title: text }), "Added to Tasks")
     if (ok) setTitle("")
   }
 
@@ -176,12 +177,12 @@ export function NowRail({ data }: { data: RailData }) {
             Capture
           </h2>
           <form onSubmit={capture} className="flex gap-2">
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="A task, an idea…" aria-label="Capture a task" />
-            <Button type="submit" size="icon" aria-label="Add to Tasks" disabled={pending || !title.trim()}>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="A task, an idea…" aria-label="Capture something" />
+            <Button type="submit" size="icon" aria-label={has("capture") ? "Add to inbox" : "Add to Tasks"} disabled={pending || !title.trim()}>
               <Plus />
             </Button>
           </form>
-          <p className="text-[11px] text-muted-foreground">Goes to your Tasks inbox to sort later.</p>
+          <p className="text-[11px] text-muted-foreground">Goes to your inbox to sort later.</p>
         </section>
       </div>
     </aside>

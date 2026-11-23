@@ -16,6 +16,7 @@ import { blockActualMinutes } from "@/lib/insights"
 import { cn } from "@/lib/utils"
 import { dayOfWeek, formatDuration, formatTime, minutesBetween, WEEKDAY_SHORT } from "@/lib/time"
 import type { WidgetId } from "@/lib/widgets"
+import { InboxWidget } from "@/features/captures/components/inbox-widget"
 import { DayRibbon } from "./components/day-ribbon"
 import { HabitTiles } from "./components/habit-tiles"
 import { NowCard } from "./components/now-card"
@@ -340,9 +341,14 @@ function RibbonWidget({ blocks, categories, tz, today, settings, now }: TodayDat
   return <DayRibbon blocks={blocks} categories={categories} tz={tz} today={today} dayStartHour={settings.dayStartHour} dayEndHour={settings.dayEndHour} renderedAt={now} />
 }
 
+function InboxWidgetCard({ inbox, reminders, tz, now, enabled }: TodayData) {
+  return <InboxWidget reminders={reminders} inbox={inbox.latest} inboxCount={inbox.count} tz={tz} renderedAt={now} showReminders={enabled.includes("reminders")} />
+}
+
 export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> = {
   moment: MomentWidget,
   ribbon: RibbonWidget,
+  inbox: InboxWidgetCard,
   guide: GuideWidget,
   stats: StatsWidget,
   now: NowWidget,
