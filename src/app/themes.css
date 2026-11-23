@@ -6,9 +6,16 @@
  * your saved preferences (src/lib/prefs.ts). Dark themes also get the `dark`
  * class so shadcn's dark: variants apply.
  *
- * Add a theme: copy a block below, change its id and values, and register it
- * in src/lib/themes.ts. Glass panels use `.glass-surface`; they read --card
- * (translucent in glass themes) plus --glass-* for blur, saturation and edge light.
+ * Every theme is a place: a scene behind the panels (a starlit sky, the
+ * northern lights, today's nature photo, a morning sky, a sheet of paper) and
+ * a material for the panels (smoked glass, frosted glass or solid paper).
+ * Glass only looks like glass when there is something behind it, so the
+ * scenes matter as much as the colours.
+ *
+ * Add a theme: copy a token block and a scene block below, change the id, and
+ * register it in src/lib/themes.ts. Scenes are CSS only (no downloads), work
+ * as `.scene-<id>` for the Settings previews, stay still with Reduce motion
+ * and disappear with Reduce transparency.
  */
 
 :root {
@@ -18,70 +25,75 @@
   --glass-shadow: none;
   --backdrop-image: none;
   --backdrop-overlay: transparent;
+  /* Heading font; Paper swaps in a book serif. */
+  --font-display: var(--font-sans);
+  /* A field of stars as six tiling layers of different sizes, so the pattern never visibly repeats. */
+  --stars:
+    radial-gradient(1.4px 1.4px at 37px 61px, oklch(1 0 0 / 0.9), transparent),
+    radial-gradient(1px 1px at 151px 23px, oklch(1 0 0 / 0.7), transparent),
+    radial-gradient(1.2px 1.2px at 83px 191px, oklch(0.95 0.03 250 / 0.8), transparent),
+    radial-gradient(0.9px 0.9px at 229px 127px, oklch(1 0 0 / 0.6), transparent),
+    radial-gradient(1.6px 1.6px at 301px 271px, oklch(0.97 0.04 80 / 0.85), transparent),
+    radial-gradient(1px 1px at 19px 347px, oklch(1 0 0 / 0.55), transparent);
+  --stars-size: 173px 173px, 211px 211px, 263px 263px, 307px 307px, 389px 389px, 457px 457px;
+  /* Fine film grain, so large gradients never band. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* ── Midnight: black glass ─────────────────────────────────────────────── */
+/* ── Midnight: smoked glass under a starlit sky ────────────────────────── */
 :root[data-theme="midnight"] {
-  --background: oklch(0.13 0.004 285);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(1 0 0 / 0.045);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.19 0.006 285 / 0.86);
-  --popover-foreground: oklch(0.97 0 0);
+  --background: oklch(0.13 0.02 272);
+  --foreground: oklch(0.97 0.004 270);
+  --card: oklch(0.2 0.018 272 / 0.62);
+  --card-foreground: oklch(0.97 0.004 270);
+  --popover: oklch(0.2 0.02 272 / 0.94);
+  --popover-foreground: oklch(0.97 0.004 270);
   --secondary: oklch(1 0 0 / 0.08);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(1 0 0 / 0.06);
-  --muted-foreground: oklch(0.74 0.01 285);
-  --accent: oklch(1 0 0 / 0.08);
-  --accent-foreground: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.97 0.004 270);
+  --muted: oklch(1 0 0 / 0.07);
+  --muted-foreground: oklch(0.77 0.018 272);
+  --accent: oklch(1 0 0 / 0.09);
+  --accent-foreground: oklch(0.97 0.004 270);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 0.09);
-  --input: oklch(1 0 0 / 0.13);
-  --sidebar: oklch(1 0 0 / 0.035);
-  --sidebar-foreground: oklch(0.97 0 0);
-  --sidebar-accent: oklch(1 0 0 / 0.08);
-  --sidebar-accent-foreground: oklch(0.97 0 0);
-  --sidebar-border: oklch(1 0 0 / 0.08);
+  --border: oklch(1 0 0 / 0.11);
+  --input: oklch(1 0 0 / 0.15);
+  --sidebar: oklch(0.16 0.018 272 / 0.62);
+  --sidebar-foreground: oklch(0.97 0.004 270);
+  --sidebar-accent: oklch(1 0 0 / 0.09);
+  --sidebar-accent-foreground: oklch(0.97 0.004 270);
+  --sidebar-border: oklch(1 0 0 / 0.1);
   --glass-blur: 22px;
-  --glass-saturate: 160%;
-  --glass-edge: oklch(1 0 0 / 0.07);
-  --glass-shadow: 0 10px 40px oklch(0 0 0 / 0.35);
-  --backdrop-image:
-    radial-gradient(60rem 38rem at 12% -12%, color-mix(in oklch, var(--primary) 30%, transparent), transparent 62%),
-    radial-gradient(48rem 36rem at 105% 25%, oklch(0.55 0.14 220 / 0.16), transparent 60%),
-    radial-gradient(42rem 30rem at 45% 115%, oklch(0.5 0.16 320 / 0.12), transparent 60%);
+  --glass-saturate: 150%;
+  --glass-edge: oklch(1 0 0 / 0.12);
+  --glass-shadow: 0 12px 40px oklch(0.04 0.02 272 / 0.55);
 }
 
-/* ── Aurora: night sky with drifting colour ────────────────────────────── */
+/* ── Aurora: the northern lights over a mountain ridge ─────────────────── */
 :root[data-theme="aurora"] {
-  --background: oklch(0.16 0.035 265);
-  --foreground: oklch(0.98 0.005 250);
-  --card: oklch(1 0 0 / 0.055);
-  --card-foreground: oklch(0.98 0.005 250);
-  --popover: oklch(0.22 0.04 265 / 0.86);
-  --popover-foreground: oklch(0.98 0.005 250);
+  --background: oklch(0.15 0.04 255);
+  --foreground: oklch(0.98 0.006 220);
+  --card: oklch(0.19 0.035 245 / 0.6);
+  --card-foreground: oklch(0.98 0.006 220);
+  --popover: oklch(0.2 0.04 245 / 0.94);
+  --popover-foreground: oklch(0.98 0.006 220);
   --secondary: oklch(1 0 0 / 0.09);
-  --secondary-foreground: oklch(0.98 0.005 250);
-  --muted: oklch(1 0 0 / 0.07);
-  --muted-foreground: oklch(0.78 0.03 250);
-  --accent: oklch(1 0 0 / 0.09);
-  --accent-foreground: oklch(0.98 0.005 250);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 0.1);
-  --input: oklch(1 0 0 / 0.14);
-  --sidebar: oklch(1 0 0 / 0.045);
-  --sidebar-foreground: oklch(0.98 0.005 250);
-  --sidebar-accent: oklch(1 0 0 / 0.09);
-  --sidebar-accent-foreground: oklch(0.98 0.005 250);
-  --sidebar-border: oklch(1 0 0 / 0.1);
+  --secondary-foreground: oklch(0.98 0.006 220);
+  --muted: oklch(1 0 0 / 0.08);
+  --muted-foreground: oklch(0.8 0.03 210);
+  --accent: oklch(1 0 0 / 0.1);
+  --accent-foreground: oklch(0.98 0.006 220);
+  --destructive: oklch(0.72 0.18 22);
+  --border: oklch(0.85 0.06 190 / 0.14);
+  --input: oklch(1 0 0 / 0.16);
+  --sidebar: oklch(0.16 0.035 245 / 0.58);
+  --sidebar-foreground: oklch(0.98 0.006 220);
+  --sidebar-accent: oklch(1 0 0 / 0.1);
+  --sidebar-accent-foreground: oklch(0.98 0.006 220);
+  --sidebar-border: oklch(0.85 0.06 190 / 0.13);
   --glass-blur: 26px;
-  --glass-saturate: 170%;
-  --glass-edge: oklch(1 0 0 / 0.09);
-  --glass-shadow: 0 10px 40px oklch(0.05 0.03 265 / 0.45);
-  --backdrop-image:
-    radial-gradient(55rem 30rem at 20% 0%, oklch(0.72 0.16 165 / 0.32), transparent 60%),
-    radial-gradient(50rem 32rem at 85% 15%, oklch(0.62 0.2 295 / 0.3), transparent 62%),
-    radial-gradient(45rem 30rem at 60% 105%, oklch(0.65 0.15 215 / 0.24), transparent 60%);
+  --glass-saturate: 165%;
+  --glass-edge: oklch(0.9 0.08 180 / 0.16);
+  --glass-shadow: 0 12px 40px oklch(0.05 0.04 250 / 0.55);
 }
 
 /* ── Nature: today's photo behind frosted glass ────────────────────────── */
@@ -113,40 +125,59 @@
   --backdrop-overlay: oklch(0.1 0.02 160 / 0.45);
 }
 
-/* ── Daylight: bright frosted glass ────────────────────────────────────── */
+/* ── Daylight: frosted white glass under a morning sky ─────────────────── */
 :root[data-theme="daylight"] {
-  --background: oklch(0.972 0.008 255);
-  --foreground: oklch(0.2 0.015 265);
-  --card: oklch(1 0 0 / 0.62);
-  --card-foreground: oklch(0.2 0.015 265);
-  --popover: oklch(1 0 0 / 0.88);
-  --popover-foreground: oklch(0.2 0.015 265);
-  --secondary: oklch(0.25 0.02 265 / 0.05);
-  --secondary-foreground: oklch(0.2 0.015 265);
-  --muted: oklch(0.25 0.02 265 / 0.05);
-  --muted-foreground: oklch(0.45 0.02 265);
-  --accent: oklch(0.25 0.02 265 / 0.06);
-  --accent-foreground: oklch(0.2 0.015 265);
-  --border: oklch(0.25 0.02 265 / 0.1);
-  --input: oklch(0.25 0.02 265 / 0.14);
-  --sidebar: oklch(1 0 0 / 0.5);
-  --sidebar-foreground: oklch(0.2 0.015 265);
-  --sidebar-accent: oklch(1 0 0 / 0.75);
-  --sidebar-accent-foreground: oklch(0.2 0.015 265);
-  --sidebar-border: oklch(0.25 0.02 265 / 0.08);
-  --glass-blur: 20px;
-  --glass-saturate: 180%;
-  --glass-edge: oklch(1 0 0 / 0.7);
-  --glass-shadow: 0 8px 30px oklch(0.35 0.05 265 / 0.08);
-  --backdrop-image:
-    radial-gradient(50rem 34rem at 10% -10%, color-mix(in oklch, var(--primary) 22%, transparent), transparent 60%),
-    radial-gradient(46rem 32rem at 100% 10%, oklch(0.88 0.08 20 / 0.45), transparent 60%),
-    radial-gradient(44rem 30rem at 50% 110%, oklch(0.9 0.07 200 / 0.5), transparent 60%);
+  /* The sky's middle tone, used where a single colour stands in for the scene. */
+  --background: oklch(0.9 0.045 225);
+  --foreground: oklch(0.21 0.025 255);
+  --card: oklch(1 0 0 / 0.74);
+  --card-foreground: oklch(0.21 0.025 255);
+  --popover: oklch(0.995 0.003 240 / 0.95);
+  --popover-foreground: oklch(0.21 0.025 255);
+  --secondary: oklch(0.3 0.04 250 / 0.06);
+  --secondary-foreground: oklch(0.21 0.025 255);
+  --muted: oklch(0.3 0.04 250 / 0.06);
+  --muted-foreground: oklch(0.44 0.035 255);
+  --accent: oklch(0.3 0.04 250 / 0.07);
+  --accent-foreground: oklch(0.21 0.025 255);
+  --border: oklch(0.35 0.05 250 / 0.12);
+  --input: oklch(0.35 0.05 250 / 0.18);
+  --sidebar: oklch(1 0 0 / 0.62);
+  --sidebar-foreground: oklch(0.21 0.025 255);
+  --sidebar-accent: oklch(1 0 0 / 0.85);
+  --sidebar-accent-foreground: oklch(0.21 0.025 255);
+  --sidebar-border: oklch(1 0 0 / 0.7);
+  --glass-blur: 28px;
+  --glass-saturate: 170%;
+  --glass-edge: oklch(1 0 0 / 0.95);
+  --glass-shadow: 0 1px 2px oklch(0.35 0.06 245 / 0.06), 0 12px 32px oklch(0.35 0.06 245 / 0.12);
 }
 
-/* ── Paper: solid and plain (uses the base tokens in globals.css) ──────── */
+/* ── Paper: a quiet notebook, solid and warm ───────────────────────────── */
 :root[data-theme="paper"] {
-  --glass-edge: transparent;
+  --background: oklch(0.962 0.013 85);
+  --foreground: oklch(0.24 0.018 60);
+  --card: oklch(0.99 0.007 85);
+  --card-foreground: oklch(0.24 0.018 60);
+  --popover: oklch(0.99 0.007 85);
+  --popover-foreground: oklch(0.24 0.018 60);
+  --secondary: oklch(0.93 0.014 82);
+  --secondary-foreground: oklch(0.24 0.018 60);
+  --muted: oklch(0.935 0.013 82);
+  --muted-foreground: oklch(0.47 0.022 65);
+  --accent: oklch(0.93 0.015 82);
+  --accent-foreground: oklch(0.24 0.018 60);
+  --border: oklch(0.875 0.018 78);
+  --input: oklch(0.84 0.02 76);
+  --sidebar: oklch(0.945 0.016 84);
+  --sidebar-foreground: oklch(0.24 0.018 60);
+  --sidebar-accent: oklch(0.91 0.018 82);
+  --sidebar-accent-foreground: oklch(0.24 0.018 60);
+  --sidebar-border: oklch(0.87 0.018 78);
+  --glass-edge: oklch(1 0 0 / 0.9);
+  /* Sheets lifted a millimetre off the desk. */
+  --glass-shadow: 0 1px 0 oklch(0.86 0.02 78), 0 6px 18px oklch(0.4 0.03 70 / 0.08);
+  --font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
 
 /* ── Accents: light step, then dark step ───────────────────────────────── */
@@ -173,18 +204,24 @@
 :root[data-text="small"] { font-size: 15px; }
 :root[data-text="large"] { font-size: 17.5px; }
 
-/* ── The glass surface and the backdrop ────────────────────────────────── */
+/* ── The glass surface ─────────────────────────────────────────────────── */
 .glass-surface {
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
 }
 
+/* ── Scenes ─────────────────────────────────────────────────────────────
+ * The page backdrop is .app-backdrop (fixed behind everything). Each scene
+ * paints its base on the element, a moving layer on ::before (lights,
+ * clouds) and a foreground layer on ::after (ridge, vignette, grain). The
+ * same rules style the small .scene-<id> previews in Settings. */
 .app-backdrop {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  overflow: hidden;
   background-color: var(--background);
   background-image: var(--backdrop-image);
 }
@@ -194,14 +231,115 @@
   inset: 0;
   background: var(--backdrop-overlay);
 }
-
-:root[data-theme="aurora"] .app-backdrop {
-  background-size: 140% 140%;
-  animation: aurora-drift 40s ease-in-out infinite alternate;
+[class*="scene-"] {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
 }
-@keyframes aurora-drift {
-  from { background-position: 0% 0%; }
-  to { background-position: 100% 60%; }
+[class*="scene-"]::before,
+[class*="scene-"]::after,
+.app-backdrop::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Midnight: a deep night sky, a field of stars, a faint milky band and a
+   nebula glow in your accent colour. */
+:root[data-theme="midnight"] .app-backdrop,
+.scene-midnight {
+  background-color: oklch(0.12 0.02 272);
+  background-image:
+    var(--stars),
+    linear-gradient(118deg, transparent 32%, oklch(0.62 0.07 280 / 0.07) 44%, oklch(0.75 0.05 300 / 0.1) 50%, oklch(0.62 0.07 260 / 0.07) 56%, transparent 68%),
+    radial-gradient(70rem 42rem at 88% -12%, color-mix(in oklch, var(--primary) 34%, transparent), transparent 65%),
+    radial-gradient(60rem 44rem at -8% 108%, oklch(0.42 0.12 250 / 0.32), transparent 65%),
+    linear-gradient(180deg, oklch(0.1 0.02 275), oklch(0.15 0.03 268));
+  background-size: var(--stars-size), 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+}
+:root[data-theme="midnight"] .app-backdrop::after,
+.scene-midnight::after {
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 40%, transparent 55%, oklch(0.05 0.02 272 / 0.6)), var(--grain);
+  opacity: 0.9;
+}
+
+/* Aurora: green, teal and violet lights swaying above a mountain ridge. */
+:root[data-theme="aurora"] .app-backdrop,
+.scene-aurora {
+  background-color: oklch(0.14 0.04 255);
+  background-image:
+    var(--stars),
+    linear-gradient(180deg, oklch(0.11 0.04 262) 0%, oklch(0.16 0.05 245) 55%, oklch(0.22 0.06 225) 100%);
+  background-size: var(--stars-size), 100% 100%;
+}
+:root[data-theme="aurora"] .app-backdrop::before,
+.scene-aurora::before {
+  inset: -15% -15% 30% -15%;
+  background:
+    radial-gradient(38% 55% at 18% 62%, oklch(0.8 0.18 155 / 0.6), transparent 70%),
+    radial-gradient(34% 50% at 46% 45%, oklch(0.78 0.15 180 / 0.5), transparent 70%),
+    radial-gradient(30% 48% at 74% 58%, oklch(0.66 0.19 300 / 0.48), transparent 70%),
+    radial-gradient(26% 40% at 92% 40%, oklch(0.72 0.15 330 / 0.3), transparent 70%);
+  filter: blur(42px);
+  mix-blend-mode: screen;
+  transform: skewY(-7deg);
+  animation: aurora-sway 26s ease-in-out infinite alternate;
+}
+:root[data-theme="aurora"] .app-backdrop::after,
+.scene-aurora::after {
+  inset: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320' preserveAspectRatio='none'%3E%3Cpath fill='%2310203a' d='M0 320V214l120-58 96 40 132-104 108 70 96-56 150 110 104-70 112 44 128-120 140 96 104-34 150 82V320z'/%3E%3Cpath fill='%23070d1c' d='M0 320V262l150-40 120 34 170-78 130 58 160-50 140 60 150-36 140 30 180-64 100 40V320z'/%3E%3C/svg%3E") bottom / 100% 34% no-repeat,
+    radial-gradient(130% 90% at 50% 30%, transparent 60%, oklch(0.05 0.03 260 / 0.55)),
+    var(--grain);
+}
+@keyframes aurora-sway {
+  from { transform: skewY(-7deg) translateX(-4%) scaleY(1); }
+  to { transform: skewY(-3deg) translateX(4%) scaleY(1.14); }
+}
+
+/* Daylight: a clear morning sky, warm at the horizon, with soft clouds
+   drifting past and the sun just out of frame. */
+:root[data-theme="daylight"] .app-backdrop,
+.scene-daylight {
+  background-color: oklch(0.9 0.045 225);
+  background-image:
+    radial-gradient(34rem 26rem at 92% -6%, oklch(1 0.03 90 / 0.95), oklch(0.98 0.05 85 / 0.5) 35%, transparent 70%),
+    radial-gradient(60rem 30rem at 10% -10%, color-mix(in oklch, var(--primary) 14%, transparent), transparent 65%),
+    linear-gradient(180deg, oklch(0.83 0.075 238) 0%, oklch(0.9 0.05 228) 48%, oklch(0.95 0.035 75) 100%);
+}
+:root[data-theme="daylight"] .app-backdrop::before,
+.scene-daylight::before {
+  inset: 0 -30%;
+  background:
+    radial-gradient(22% 9% at 18% 22%, oklch(1 0 0 / 0.85), transparent 70%),
+    radial-gradient(16% 7% at 26% 19%, oklch(1 0 0 / 0.75), transparent 70%),
+    radial-gradient(26% 10% at 62% 34%, oklch(1 0 0 / 0.7), transparent 70%),
+    radial-gradient(18% 7% at 71% 30%, oklch(1 0 0 / 0.65), transparent 70%),
+    radial-gradient(30% 12% at 40% 78%, oklch(1 0 0 / 0.55), transparent 70%),
+    radial-gradient(20% 8% at 88% 66%, oklch(1 0 0 / 0.5), transparent 70%);
+  filter: blur(14px);
+  animation: clouds-drift 140s linear infinite alternate;
+}
+@keyframes clouds-drift {
+  from { transform: translateX(-6%); }
+  to { transform: translateX(6%); }
+}
+
+/* Paper: warm paper with a faint dot grid, like a good notebook. */
+:root[data-theme="paper"] .app-backdrop,
+.scene-paper {
+  background-color: oklch(0.962 0.013 85);
+  background-image: radial-gradient(oklch(0.55 0.03 70 / 0.2) 0.9px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+:root[data-theme="paper"] .app-backdrop::after,
+.scene-paper::after {
+  inset: 0;
+  background: var(--grain);
+  opacity: 0.55;
+  mix-blend-mode: multiply;
 }
 
 /* ── Comfort switches ──────────────────────────────────────────────────── */
@@ -214,7 +352,10 @@
   --card: var(--popover);
   --sidebar: var(--popover);
 }
+/* Reduce transparency: a calm plain background, no scene. */
 :root[data-transparency="reduce"] .app-backdrop { background-image: none; }
+:root[data-transparency="reduce"] .app-backdrop::before,
+:root[data-transparency="reduce"] .app-backdrop::after { display: none; }
 
 :root[data-motion="reduce"] *,
 :root[data-motion="reduce"] *::before,
@@ -225,7 +366,9 @@
   scroll-behavior: auto !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .app-backdrop { animation: none !important; }
+  .app-backdrop,
+  .app-backdrop::before,
+  [class*="scene-"]::before { animation: none !important; }
 }
 
 /* Toasts follow the glass theme too. */

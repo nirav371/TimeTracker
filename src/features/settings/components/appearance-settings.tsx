@@ -22,14 +22,16 @@ function ThemePreview({ theme }: { theme: ThemeDef }) {
   return (
     <div
       aria-hidden
-      className="relative h-24 overflow-hidden rounded-lg"
-      style={{
-        backgroundColor: p.background,
-        backgroundImage: theme.backdrop === "none" ? undefined : `radial-gradient(120% 90% at 15% 0%, ${p.glow}66, transparent 60%)`,
-      }}
+      // Each theme's real scene (themes.css); Nature's is a photo, so it gets a hint of one.
+      className={cn("relative h-24 overflow-hidden rounded-lg", theme.backdrop !== "photo" && `scene-${theme.id}`)}
+      style={
+        theme.backdrop === "photo"
+          ? { backgroundColor: p.background, backgroundImage: `radial-gradient(120% 90% at 15% 0%, ${p.glow}66, transparent 60%), linear-gradient(180deg, #1e3a2a, #0f1f17)` }
+          : undefined
+      }
     >
       <div
-        className="absolute inset-x-3 top-3 bottom-3 flex gap-2 rounded-md p-2"
+        className="absolute inset-x-3 top-3 bottom-3 z-10 flex gap-2 rounded-md p-2"
         style={{ background: p.panel, border: `1px solid ${theme.mode === "dark" ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.06)"}`, backdropFilter: theme.glass ? "blur(6px)" : undefined }}
       >
         <div className="w-1/4 space-y-1.5">
