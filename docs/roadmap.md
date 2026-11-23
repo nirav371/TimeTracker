@@ -22,6 +22,7 @@ The work is split into subplans done one at a time. Each one ends in something u
 | 2026-11-23 | **Priorities come from what you already set.** Important means P1 or P2 (no separate flag to keep in sync); urgent means due by tomorrow or overdue, taken only from real due dates, never guessed. Moving a task in the matrix changes just its priority or due date, and a changed date can be undone. Top 3 is capped at three, on purpose. |
 | 2026-11-23 | **Estimate nudges use your own history.** A new estimate is compared with how long similar tasks really took you (same category first, at least 4 finished tasks). It stays quiet when you're within about 15–20%, and only reacts to a fresh guess, never to a saved or already-adjusted one. |
 | 2026-11-23 | **Keyboard moves are our own.** dnd-kit's keyboard sensor scrolls the page instead of moving the item on long pages, so lists and the matrix handle keys themselves: Space or Enter picks up and drops, arrows move (by place, or by quadrant), Escape cancels, and each step is announced. |
+| 2026-11-23 | **Learn from Fabulous, don't copy it.** From a study of the Fabulous habit app ([research](research/04-fabulous-study.md)) we take what the evidence supports: tiny first steps, the routine as the cue for its habits, a step-by-step routine player, forgiving streaks, and short guided programs. We leave out what its users dislike: a paywall before any value, notification pressure, pledges (the study behind them was retracted in 2026), long lessons and a fixed pace. Everything is written in our own words. |
 
 ## Rules every subplan follows
 
@@ -41,10 +42,12 @@ The work is split into subplans done one at a time. Each one ends in something u
 | 4 | **Capture inbox, notes + reminders** ✅ | Write anything down from anywhere (⌘K, the + sheet on the phone, the Now rail) into an **Inbox**, then sort each item in a tap: make it a **task**, keep it as a **note**, or set a **reminder** (swipe on the phone). **Notes** you can search and pin. **Reminders** for anything, including tasks, with quick times and snooze; they pop up in the app and as browser notifications while it's open. An **Inbox & reminders** widget and two new Guide suggestions. | `captures` | S |
 | 5 | **Priorities** ✅ | A **Top 3 for today** card: pick from your tasks or write a new one, reorder by drag or keyboard, tick them off, and carry over yesterday's unfinished ones in one tap. An **important/urgent matrix** in Tasks: drag a task between quadrants (or use its menu or the keyboard) to change its importance or due date, with undo. A **star** on every task. **Estimate nudges** in the task dialog from how long similar tasks really took you, plus a "list the steps" hint for big ones. Three new Guide suggestions (pick your Top 3, Top 3 done, give important tasks a time). | `day_priorities` | M |
 | 6 | **Time log** + hourly rate | A running timer, manual entries and **gap filling**. A **value-of-time** view at your hourly rate, for work categories only. | `time_entries`, `categories.kind` | L |
-| 7 | Habit science | When–then cues, habit stacking, a **66-day habit-strength meter**, never-miss-twice, and a **weekly checkbox grid** | `habits.cue/cue_time/anchor_habit_id`, `habit_logs.excused` | M |
+| 7 | Habit science | When–then cues, habit stacking, a **66-day habit-strength meter**, never-miss-twice, and a **weekly checkbox grid**. When you add a habit, it offers a **tiny first version** ("2 minutes", "1 page") that you can grow later from the strength meter. **Rest days** never count against you. A brief, quiet **celebration** when a routine or your Top 3 is finished; it follows reduced motion and can be switched off. | `habits.cue/cue_time/anchor_habit_id/tiny_version`, `habit_logs.excused` | M |
+| 7.5 | Play a routine | Run a routine **full screen, one step at a time**: each step counts down from its own duration, a soft chime moves you to the next, and you can Skip or Pause. Steps linked to a habit check it off. It keeps the phone screen on and works from the keyboard on desktop. On Today, the routine for this part of the day (morning, afternoon, evening) comes forward with a **Play** button. Every run is logged. | `routine_items.habit_id`, `routine_runs` | M |
 | 8 | Reflection rituals | Evening **shutdown + plan tomorrow**, **three good things**, weekly **WOOP**, and **fresh-start** prompts | `reflections` | M |
 | 9 | Focus & rest | A nature break screen with paced breathing, a **deep-work meter**, and a **best-hours** chart | `focus_sessions.quality` | M |
-| 10 | Real reminders | Installable app (PWA) with **Web Push**, sent in batches and scheduled by Supabase cron | `push_subscriptions`, `reminders`, `notification_log` | L |
+| 10 | Real reminders | Installable app (PWA) with **Web Push**, sent in batches and scheduled by Supabase cron. **One reminder per routine**, at its start time, opens the player, instead of one per habit. A **daily notification budget** you set, and a plainly worded opt-in. | `push_subscriptions`, `reminders`, `notification_log` | L |
+| 10.5 | Paths | **Short guided programs**, written in our own words: a small habit at a time. Each step is a lesson of about 150 words citing a study from the library, plus **one setup action** (it lands in your Inbox, like "put your shoes by the door") and **one small habit goal** ("3 times this week"). The next step opens when you meet the goal. You set the pace: skip ahead, pause without losing progress, or follow two paths at once. A few paths to start: a calm morning, deep work, winding down. | `path_progress` | M |
 | 11 | AI assistant + voice | Typed and spoken commands that use the command registry, with confirm and undo | `assistant_log` | L |
 
 **Order constraints:**
@@ -52,6 +55,9 @@ The work is split into subplans done one at a time. Each one ends in something u
 - 6 (time log) comes before 9 (deep-work meter, best hours).
 - 5 (Top 3) comes before 8 (plan tomorrow).
 - 7 (`cue_time`) comes before 10 (push reminders).
+- 7 (tiny versions, habit goals) comes before 7.5 (steps check off habits) and 10.5 (paths add habits).
+- 7.5 (the player) comes before 10 (a routine's reminder opens it).
+- 10.5 (paths) comes before 11, so the assistant can suggest a path.
 
 **Answered in Subplan 5:**
 - How `priority` (1–4) relates to "important": P1 and P2 are important; there is no separate flag.

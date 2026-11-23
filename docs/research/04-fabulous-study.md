@@ -51,8 +51,8 @@ Researched 2026-11-23. Fabulous (by TheFabulous, started in Duke's Center for Ad
 
 | Idea | Our version | Fits |
 |---|---|---|
-| The player | **Play a routine**: full screen, one step at a time, a countdown from each step's existing `duration_min`, a soft chime, auto-advance, with Skip and Pause. It keeps the screen awake on the phone and checks off linked habits. Built on the focus timer. | New small subplan, or join 9 (Focus & rest) |
-| Journeys | **Paths**: short programs written in our own words. Each step is a lesson of at most ~150 words, citing a study from our library, plus one setup action (it lands in the Inbox) and one small habit goal. The next step opens when you meet the goal. Unlike Fabulous, you can skip ahead, pause, or run two at once. | New subplan before 11 (AI) |
+| The player | **Play a routine**: full screen, one step at a time, a countdown from each step's existing `duration_min`, a soft chime, auto-advance, with Skip and Pause. It keeps the screen awake on the phone and checks off linked habits. Built on the focus timer. | 7.5 (Play a routine) |
+| Journeys | **Paths**: short programs written in our own words. Each step is a lesson of at most ~150 words, citing a study from our library, plus one setup action (it lands in the Inbox) and one small habit goal. The next step opens when you meet the goal. Unlike Fabulous, you can skip ahead, pause, or run two at once. | 10.5 (Paths) |
 | Tiny first step | When you add a habit, offer a smaller version ("2 minutes", "1 page"). Grow it later from the strength meter. | 7 (Habit science) |
 | Forgiving streaks | Already planned: never-miss-twice and a strength curve. Add: rest days never count against you (habits already have active days). | 7 |
 | Celebration | A brief, quiet moment when a routine or a Top 3 is finished. It follows reduced motion and can be switched off. | 7 |

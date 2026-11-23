@@ -34,6 +34,7 @@ export const FEATURES = [
   // Do
   { key: "timelog", label: "Time log", description: "Track where your time really goes: timer, manual entries and gap filling.", group: "Do", defaultOn: true, subplan: 6 },
   { key: "focus", label: "Focus timer", description: "Pomodoro-style sessions that count as tracked time.", group: "Do", defaultOn: true, subplan: 0 },
+  { key: "routine-player", label: "Play a routine", description: "Run a routine full screen, one step at a time, each with its own countdown.", group: "Do", defaultOn: true, subplan: 7.5 },
   { key: "rest-breaks", label: "Restful breaks", description: "Break screen with a nature view and paced breathing.", group: "Do", defaultOn: true, subplan: 9 },
   { key: "deep-work", label: "Deep-work meter", description: "Shows how much focused work you have done against a sustainable daily limit.", group: "Do", defaultOn: true, subplan: 9 },
   { key: "hourly-rate", label: "Value of time", description: "Shows what your work time is worth at your hourly rate. Never applied to rest or leisure.", group: "Do", defaultOn: false, subplan: 6 },
@@ -47,6 +48,7 @@ export const FEATURES = [
   { key: "gratitude", label: "Three good things", description: "End the day by noting three things that went well.", group: "Grow", defaultOn: true, subplan: 8 },
   { key: "woop", label: "Weekly WOOP plan", description: "Wish, Outcome, Obstacle, Plan: a research-tested way to set the week's goal.", group: "Grow", defaultOn: false, subplan: 8 },
   { key: "fresh-start", label: "Fresh-start prompts", description: "Invites a reset on Mondays, the 1st of the month and other new beginnings.", group: "Grow", defaultOn: true, subplan: 8 },
+  { key: "paths", label: "Paths", description: "Short guided programs: a small habit at a time, with a lesson and one setup step each. Go at your own pace.", group: "Grow", defaultOn: true, subplan: 10.5 },
 
   // Understand
   { key: "insights", label: "Insights", description: "Planned vs actual, goals, focus and habits over any range.", group: "Understand", defaultOn: true, subplan: 0 },
