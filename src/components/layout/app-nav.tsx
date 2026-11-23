@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Check, Hourglass, Palette, Plus, Search, Settings2 } from "lucide-react"
@@ -25,22 +26,23 @@ const THEME_OPTIONS: { id: ThemeChoice; label: string }[] = [
   ...THEMES.map((t) => ({ id: t.id as ThemeChoice, label: t.label })),
 ]
 
-function ThemeMenu({ compact = false }: { compact?: boolean }) {
+/** The theme picker: an icon button that names the current theme. */
+function ThemeMenu({ className }: { className?: string }) {
   const { themeChoice, setTheme } = useShell()
   const current = THEME_OPTIONS.find((o) => o.id === themeChoice)?.label ?? "Theme"
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Theme: ${current}`}
+        title={`Theme: ${current}`}
         className={cn(
-          "flex items-center gap-2 rounded-lg text-sm text-sidebar-foreground/80 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring",
-          compact ? "size-9 justify-center" : "w-full px-2.5 py-2",
+          "flex size-9 items-center justify-center rounded-lg text-sidebar-foreground/80 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring",
+          className,
         )}
       >
         <Palette className="size-4" />
-        {!compact && <span className="flex-1 text-left">{current}</span>}
       </DropdownMenuTrigger>
-      <DropdownMenuContent side={compact ? "bottom" : "top"} align={compact ? "end" : "start"} className="min-w-52">
+      <DropdownMenuContent side="bottom" align="end" className="min-w-52">
         {THEME_OPTIONS.map((o) => (
           <DropdownMenuItem key={o.id} onClick={() => setTheme(o.id)}>
             <span className="flex-1">{o.label}</span>
@@ -76,7 +78,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
+        "group relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground [@media(max-height:760px)]:py-1.5",
         active && "bg-sidebar-accent font-medium text-sidebar-foreground",
       )}
     >
@@ -92,18 +94,74 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   )
 }
 
+/**
+ * Which ends of a scroll area have more content past them, so they can fade
+ * out instead of showing a scrollbar. ResizeObserver reports once on start.
+ */
+function useScrollEdges<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [edges, setEdges] = useState({ top: false, bottom: false })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => {
+      const top = el.scrollTop > 1
+      const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 1
+      setEdges((e) => (e.top === top && e.bottom === bottom ? e : { top, bottom }))
+    }
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    if (el.firstElementChild) ro.observe(el.firstElementChild)
+    el.addEventListener("scroll", update, { passive: true })
+    return () => {
+      ro.disconnect()
+      el.removeEventListener("scroll", update)
+    }
+  }, [])
+  return [ref, edges] as const
+}
+
+function fadeMask({ top, bottom }: { top: boolean; bottom: boolean }) {
+  if (!top && !bottom) return undefined
+  const mask = `linear-gradient(to bottom, ${top ? "transparent, #000 1.5rem" : "#000"}, ${bottom ? "#000 calc(100% - 1.5rem), transparent" : "#000"})`
+  return { maskImage: mask, WebkitMaskImage: mask }
+}
+
+/**
+ * The desktop sidebar. It is built to fit without a scrollbar: theme and
+ * settings sit beside the logo (where the phone has them), Capture anchors the
+ * bottom, and only the page list can scroll, on very short windows, with a fade
+ * instead of a bar.
+ */
 export function Sidebar() {
   const isActive = useIsActive()
   const { enabled, openPalette, photoCredit } = useShell()
+  const [scrollRef, edges] = useScrollEdges<HTMLDivElement>()
   const items = visibleNav(enabled)
   const top = items.filter((i) => i.group === null)
   const footer = items.filter((i) => i.group === "footer")
+  const settingsActive = isActive("/settings")
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 p-3 md:block">
-      <div className="glass-surface flex h-full flex-col gap-5 overflow-y-auto rounded-2xl border border-sidebar-border bg-sidebar px-3 py-4">
-        <div className="px-1.5">
+      <div className="glass-surface flex h-full flex-col gap-4 rounded-2xl border border-sidebar-border bg-sidebar px-3 py-4 [@media(max-height:760px)]:gap-3 [@media(max-height:760px)]:py-3">
+        <div className="flex items-center justify-between gap-1 pl-1.5">
           <Logo />
+          <div className="flex items-center gap-0.5">
+            <ThemeMenu className="size-8" />
+            <Link
+              href="/settings"
+              aria-label="Settings"
+              title="Settings"
+              aria-current={settingsActive ? "page" : undefined}
+              className={cn(
+                "flex size-8 items-center justify-center rounded-lg text-sidebar-foreground/80 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                settingsActive && "bg-sidebar-accent text-primary",
+              )}
+            >
+              <Settings2 className="size-4" />
+            </Link>
+          </div>
         </div>
 
         <button
@@ -116,50 +174,61 @@ export function Sidebar() {
           <kbd className="rounded border border-sidebar-border px-1.5 font-sans text-[11px]">Ctrl K</kbd>
         </button>
 
-        <nav aria-label="Main" className="flex flex-col gap-5">
-          <div className="flex flex-col gap-0.5">
-            {top.map((item) => (
-              <NavLink key={item.href} item={item} active={isActive(item.href)} />
-            ))}
-          </div>
-          {navGroups(items).map(({ group, items: groupItems }) => (
-            <div key={group} className="flex flex-col gap-0.5">
-              <p className="mb-1 px-2.5 text-[11px] font-medium tracking-wider text-sidebar-foreground/50 uppercase">{group}</p>
-              {groupItems.map((item) => (
+        {/* Only this part scrolls, and only if it must. -mx-3/px-3 keep the
+            active marker (which sits in the card's padding) from being clipped. */}
+        <div ref={scrollRef} className="-mx-3 -my-1 min-h-0 flex-1 overflow-y-auto px-3 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={fadeMask(edges)}>
+          <nav aria-label="Main" className="flex flex-col gap-4 [@media(max-height:760px)]:gap-3">
+            <div className="flex flex-col gap-0.5">
+              {top.map((item) => (
                 <NavLink key={item.href} item={item} active={isActive(item.href)} />
               ))}
             </div>
-          ))}
-        </nav>
+            {navGroups(items).map(({ group, items: groupItems }) => (
+              <div key={group} className="flex flex-col gap-0.5">
+                <p className="mb-1 px-2.5 text-[11px] font-medium tracking-wider text-sidebar-foreground/50 uppercase">{group}</p>
+                {groupItems.map((item) => (
+                  <NavLink key={item.href} item={item} active={isActive(item.href)} />
+                ))}
+              </div>
+            ))}
+          </nav>
+        </div>
 
-        <div className="mt-auto flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           <button
             type="button"
             onClick={() => openPalette("capture")}
-            className="mb-2 flex items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-sm font-medium text-primary-foreground shadow-[0_8px_24px_-8px] shadow-primary/70 transition-transform active:scale-[0.98]"
+            className="flex items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-sm font-medium text-primary-foreground shadow-[0_8px_24px_-8px] shadow-primary/70 transition-transform active:scale-[0.98]"
           >
             <Plus className="size-4" />
             Capture
           </button>
-          <ThemeMenu />
-          {footer.map((item) => (
-            <NavLink key={item.href} item={item} active={isActive(item.href)} />
-          ))}
-          <Link
-            href="/settings"
-            aria-current={isActive("/settings") ? "page" : undefined}
-            className={cn(
-              "flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
-              isActive("/settings") && "bg-sidebar-accent text-sidebar-foreground",
-            )}
-          >
-            <Settings2 className="size-4" />
-            Settings
-          </Link>
-          {photoCredit && (
-            <a href={`${photoCredit.profile}?utm_source=timetracker&utm_medium=referral`} target="_blank" rel="noreferrer" className="px-2.5 pt-1 text-[11px] text-sidebar-foreground/60 hover:text-sidebar-foreground">
-              Photo: {photoCredit.name} / Unsplash
-            </a>
+          {(footer.length > 0 || photoCredit) && (
+            <div className="flex min-h-6 items-center justify-between gap-2 px-1 text-[11px] text-sidebar-foreground/65">
+              {footer.map(({ href, label, icon: Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={isActive(href) ? "page" : undefined}
+                  className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground", isActive(href) && "text-primary")}
+                >
+                  <Icon className="size-3.5" />
+                  {label}
+                </Link>
+              ))}
+              {photoCredit && (
+                <a
+                  href={`${photoCredit.profile}?utm_source=timetracker&utm_medium=referral`}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`Photo by ${photoCredit.name} on Unsplash`}
+                  aria-label={`Photo by ${photoCredit.name} on Unsplash (opens in a new tab)`}
+                  className="ml-auto min-w-0 truncate rounded-md px-1.5 py-1 hover:text-sidebar-foreground"
+                >
+                  {photoCredit.name} · Unsplash
+                </a>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -222,7 +291,7 @@ export function MobileBar({ fallback = false }: { fallback?: boolean }) {
           <button type="button" aria-label="Search" onClick={() => openPalette("search")} className="flex size-9 items-center justify-center rounded-lg text-sidebar-foreground/80 hover:bg-sidebar-accent">
             <Search className="size-4" />
           </button>
-          <ThemeMenu compact />
+          <ThemeMenu />
           <Link href="/settings" aria-label="Settings" className="flex size-9 items-center justify-center rounded-lg text-sidebar-foreground/80 hover:bg-sidebar-accent">
             <Settings2 className="size-4" />
           </Link>
