@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils"
 import { dayOfWeek, formatDuration, formatTime, minutesBetween, WEEKDAY_SHORT } from "@/lib/time"
 import type { WidgetId } from "@/lib/widgets"
 import { DayRibbon } from "./components/day-ribbon"
+import { HabitTiles } from "./components/habit-tiles"
+import { NowCard } from "./components/now-card"
 import { NowNext } from "./components/now-next"
 import { RoutineSuggestions } from "./components/routine-suggestions"
 import { TodayTimeline } from "./components/today-timeline"
@@ -102,7 +104,10 @@ function StatsWidget({ totals, blocks, focus, focusMinutes, habits, habitsMet, e
   )
 }
 
-function NowWidget({ blocks, categories, tz, now, enabled }: TodayData) {
+function NowWidget({ blocks, categories, tz, now, enabled, layout }: TodayData) {
+  if (layout === "phone") {
+    return <NowCard blocks={blocks} categories={categories} tz={tz} renderedAt={now} canFocus={enabled.includes("focus")} canPlan={enabled.includes("planner")} />
+  }
   return (
     <Card className="h-full">
       <CardHeader>
@@ -177,7 +182,8 @@ function TasksWidget({ focusTasks, categories, today, tz, open }: TodayData) {
   )
 }
 
-function HabitsWidget({ habits, habitsMet, counts, today }: TodayData) {
+function HabitsWidget({ habits, habitsMet, counts, today, layout }: TodayData) {
+  if (layout === "phone") return <HabitTiles habits={habits} counts={Object.fromEntries(counts)} date={today} />
   return (
     <Card className="h-full">
       <CardHeader>

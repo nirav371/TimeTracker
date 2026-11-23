@@ -34,6 +34,12 @@ export const WIDGETS = [
   { id: "week", label: "This week", description: "Tracked time per day and habit consistency for the week.", feature: "insights", size: "full" },
 ] as const satisfies readonly WidgetDef[]
 
+/**
+ * The phone's default order: what matters right now first, thumb-first.
+ * Widgets you have arranged yourself keep your order.
+ */
+const PHONE_ORDER = ["now", "habits", "guide", "tasks", "moment", "schedule", "focus", "wins", "stats", "week"]
+
 export type Widget = (typeof WIDGETS)[number]
 export type WidgetId = Widget["id"]
 export const WIDGET_IDS = WIDGETS.map((w) => w.id) as readonly WidgetId[]
@@ -54,7 +60,8 @@ export function widgetFeatures(widget: Pick<WidgetDef, "feature">): readonly Fea
  * widget you already have. `available` is false while its feature is off.
  */
 export function arrangeWidgets(layout: DashboardLayout, enabled: readonly string[], device: Layout = "desktop"): WidgetSlot[] {
-  const forDevice = WIDGETS.filter((w: WidgetDef) => !w.devices || w.devices.includes(device))
+  const rank = (id: string) => (device === "phone" ? PHONE_ORDER.indexOf(id) : 0)
+  const forDevice = WIDGETS.filter((w: WidgetDef) => !w.devices || w.devices.includes(device)).sort((a, b) => rank(a.id) - rank(b.id))
   const known = new Map<string, Widget>(forDevice.map((w) => [w.id, w]))
   const ids = forDevice.map((w) => w.id)
   const order: string[] = [...new Set(layout.order)].filter((id) => known.has(id))

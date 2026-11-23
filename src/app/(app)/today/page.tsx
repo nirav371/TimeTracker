@@ -5,7 +5,8 @@ import { loadToday } from "@/features/today/data"
 import { WIDGET_RENDERERS } from "@/features/today/widgets"
 import { featureLabel } from "@/lib/features"
 import { formatDateLabel, minutesOfDay } from "@/lib/time"
-import { arrangeWidgets, WIDGET_IDS, widgetFeatures } from "@/lib/widgets"
+import { DEFAULT_DASHBOARD } from "@/lib/prefs"
+import { arrangeWidgets, widgetFeatures } from "@/lib/widgets"
 
 export const metadata: Metadata = { title: "Today" }
 
@@ -47,7 +48,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
       return [w.id, <Widget key={w.id} {...data} />]
     }),
   )
-  const order = slots.map((s) => s.id)
 
   return (
     <DashboardBoard
@@ -57,7 +57,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
       startEditing={params.customize === "1"}
       slots={slots}
       nodes={nodes}
-      defaults={[...WIDGET_IDS].filter((id) => order.includes(id))}
+      defaults={arrangeWidgets(DEFAULT_DASHBOARD, enabled, layout).map((s) => s.widget.id)}
       header={
         <div>
           <p className="text-sm font-medium text-muted-foreground">{formatDateLabel(today, { weekday: "long", day: "numeric", month: "long" })}</p>

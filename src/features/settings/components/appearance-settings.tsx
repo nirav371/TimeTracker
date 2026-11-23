@@ -93,7 +93,7 @@ export function AppearanceSettings({ appearance }: { appearance: Appearance }) {
       setTheme(patch.theme) // also saves
       return
     }
-    if (patch.layout || patch.shortcuts !== undefined) {
+    if (patch.layout || patch.shortcuts !== undefined || patch.haptics !== undefined) {
       // The server renders a different design, so reload it once saved.
       run(async () => {
         const result = await updateAppearance(patch)
@@ -217,6 +217,13 @@ export function AppearanceSettings({ appearance }: { appearance: Appearance }) {
             </span>
           </span>
           <Switch checked={form.shortcuts} onCheckedChange={(shortcuts) => change({ shortcuts })} />
+        </label>
+        <label className="flex max-w-xl items-start justify-between gap-6">
+          <span>
+            <span className="block text-sm font-medium">Vibration</span>
+            <span className="block text-xs text-muted-foreground">A light tap on the phone when you check off a habit, swipe a task or finish a focus session. Phones that can&apos;t vibrate ignore it.</span>
+          </span>
+          <Switch checked={form.haptics} onCheckedChange={(haptics) => change({ haptics })} />
         </label>
       </section>
     </div>

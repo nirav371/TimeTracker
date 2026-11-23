@@ -51,6 +51,11 @@ describe("widgets", () => {
     expect(slots.find((s) => s.widget.id === "stats")).toMatchObject({ available: true, hidden: true })
   })
 
+  it("put now and habits first on a phone that has not been arranged yet", () => {
+    expect(ids(visibleWidgets(DEFAULT_DASHBOARD, all, "phone")).slice(0, 2)).toEqual(["now", "habits"])
+    expect(ids(visibleWidgets(DEFAULT_DASHBOARD, all, "desktop"))[0]).toBe("moment")
+  })
+
   it("keep desktop-only widgets off the phone", () => {
     expect(ids(visibleWidgets(DEFAULT_DASHBOARD, all, "desktop"))).toContain("ribbon")
     expect(ids(visibleWidgets(DEFAULT_DASHBOARD, all, "phone"))).not.toContain("ribbon")

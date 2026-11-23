@@ -20,7 +20,7 @@ import type { Layout } from "@/lib/layout"
 import { THEMES, type ThemeChoice } from "@/lib/themes"
 import { createTask } from "@/features/tasks/actions"
 import { updateAppearance } from "@/features/settings/actions"
-import { LayoutContext } from "./layout-context"
+import { HapticsContext, LayoutContext } from "./layout-context"
 import { ShortcutsDialog, useShortcuts } from "./shortcuts"
 import { visibleNav } from "./nav"
 
@@ -48,6 +48,7 @@ export function ShellProvider({
   enabled,
   layout,
   shortcuts,
+  haptics,
   themeChoice: initialTheme,
   photoCredit,
   children,
@@ -56,6 +57,8 @@ export function ShellProvider({
   layout: Layout
   /** Single-key shortcuts (desktop design, unless switched off). */
   shortcuts: boolean
+  /** Light vibrations (phone), unless switched off. */
+  haptics: boolean
   themeChoice: ThemeChoice
   photoCredit: PhotoCredit
   children: ReactNode
@@ -98,6 +101,7 @@ export function ShellProvider({
   return (
     <ShellContext.Provider value={value}>
       <LayoutContext.Provider value={layout}>
+      <HapticsContext.Provider value={haptics}>
       {children}
       <CommandPalette
         open={palette.open}
@@ -109,6 +113,7 @@ export function ShellProvider({
         onHelp={layout === "desktop" ? openHelp : undefined}
       />
       <ShortcutsDialog open={help} onOpenChange={setHelp} />
+      </HapticsContext.Provider>
       </LayoutContext.Provider>
     </ShellContext.Provider>
   )

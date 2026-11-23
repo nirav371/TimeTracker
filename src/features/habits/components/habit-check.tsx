@@ -2,6 +2,7 @@
 
 import { useOptimistic } from "react"
 import { Check, Minus, Plus } from "lucide-react"
+import { useHaptics, useLayout } from "@/components/layout/layout-context"
 import { Button } from "@/components/ui/button"
 import { useAction } from "@/hooks/use-action"
 import { cn } from "@/lib/utils"
@@ -12,10 +13,14 @@ import { setHabitCount } from "../actions"
 export function HabitCheck({ habit, date, count }: { habit: Habit; date: string; count: number }) {
   const [value, setValue] = useOptimistic(count)
   const { pending, run } = useAction()
+  const buzz = useHaptics()
+  const phone = useLayout() === "phone"
   const met = value >= habit.targetPerDay
 
   function update(next: number) {
     const n = Math.max(0, next)
+    // A little celebration when the day's target is reached, a tick otherwise.
+    buzz(n >= habit.targetPerDay && value < habit.targetPerDay ? [12, 50, 20] : 8)
     run(async () => {
       setValue(n)
       return setHabitCount(habit.id, date, n)
@@ -30,12 +35,14 @@ export function HabitCheck({ habit, date, count }: { habit: Habit; date: string;
         aria-label={met ? `Undo ${habit.name}` : `Mark ${habit.name} done`}
         onClick={() => update(met ? 0 : 1)}
         className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+          "flex shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+          // 44px on the phone: big enough for a thumb (WCAG 2.5.5).
+          phone ? "size-11" : "size-8",
           met ? "border-transparent text-white" : "border-border text-transparent hover:border-foreground/30",
         )}
         style={met ? { backgroundColor: habit.color } : undefined}
       >
-        <Check className="size-4" strokeWidth={3} />
+        <Check className={phone ? "size-5" : "size-4"} strokeWidth={3} />
       </button>
     )
   }

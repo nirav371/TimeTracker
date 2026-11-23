@@ -60,6 +60,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       enabled={enabled}
       layout={layout}
       shortcuts={appearance.shortcuts}
+      haptics={appearance.haptics}
       themeChoice={appearance.theme}
       photoCredit={photo ? { name: photo.photographer, profile: photo.profile } : null}
     >
