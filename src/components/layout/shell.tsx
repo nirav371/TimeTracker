@@ -21,6 +21,7 @@ import { THEMES, type ThemeChoice } from "@/lib/themes"
 import { createTask } from "@/features/tasks/actions"
 import { updateAppearance } from "@/features/settings/actions"
 import { HapticsContext, LayoutContext } from "./layout-context"
+import { CaptureSheet } from "./capture-sheet"
 import { ShortcutsDialog, useShortcuts } from "./shortcuts"
 import { visibleNav } from "./nav"
 
@@ -49,6 +50,7 @@ export function ShellProvider({
   layout,
   shortcuts,
   haptics,
+  tz,
   themeChoice: initialTheme,
   photoCredit,
   children,
@@ -59,6 +61,8 @@ export function ShellProvider({
   shortcuts: boolean
   /** Light vibrations (phone), unless switched off. */
   haptics: boolean
+  /** Your timezone, so "today" and "tomorrow" mean your day. */
+  tz: string
   themeChoice: ThemeChoice
   photoCredit: PhotoCredit
   children: ReactNode
@@ -67,7 +71,12 @@ export function ShellProvider({
   const [themeChoice, setThemeChoice] = useState(initialTheme)
   const { run } = useAction()
 
-  const openPalette = useCallback((mode: "search" | "capture" = "search") => setPalette({ open: true, mode }), [])
+  const [capture, setCapture] = useState(false)
+  // On the phone, capture is a bottom sheet in thumb reach; on desktop it is the palette.
+  const openPalette = useCallback(
+    (mode: "search" | "capture" = "search") => (mode === "capture" && layout === "phone" ? setCapture(true) : setPalette({ open: true, mode })),
+    [layout],
+  )
   const [help, setHelp] = useState(false)
   const openHelp = useCallback(() => setHelp(true), [])
   useShortcuts({ active: layout === "desktop" && shortcuts, enabled, openPalette, openHelp })
@@ -113,6 +122,7 @@ export function ShellProvider({
         onHelp={layout === "desktop" ? openHelp : undefined}
       />
       <ShortcutsDialog open={help} onOpenChange={setHelp} />
+      {layout === "phone" && <CaptureSheet open={capture} onOpenChange={setCapture} tz={tz} />}
       </HapticsContext.Provider>
       </LayoutContext.Provider>
     </ShellContext.Provider>

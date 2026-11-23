@@ -1,11 +1,15 @@
 import type { Metadata } from "next"
+import Image from "next/image"
+import { photoForMoment, photoUrl } from "@/content/photos"
+import { getLayout } from "@/features/settings/appearance"
+import { getEnabledFeatures } from "@/features/settings/queries"
 import { categoryMap, CategoryDot, PageHeader } from "@/components/shared"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { FocusTimerLoader } from "@/features/focus/components/focus-timer-loader"
 import { listFocusSessions } from "@/features/focus/queries"
 import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
 import { listOpenTasks } from "@/features/tasks/queries"
-import { formatDuration, formatTime, minutesBetween, rangeBounds, today } from "@/lib/time"
+import { formatDuration, formatTime, minutesBetween, minutesOfDay, rangeBounds, today } from "@/lib/time"
 import { PageQuote } from "@/components/quotes/page-quote"
 import { WhyThisWorks } from "@/components/science/why-this-works"
 
@@ -22,6 +26,42 @@ export default async function FocusPage() {
   const taskTitles = new Map(tasks.map((t) => [t.id, t.title]))
   const focusSessions = sessions.filter((s) => s.kind === "focus")
   const totalMinutes = focusSessions.reduce((sum, s) => sum + minutesBetween(s.startedAt, s.endedAt), 0)
+  const durations = { focus: settings.focusMinutes, short: settings.shortBreak, long: settings.longBreak }
+
+  // The phone gets a full-screen timer over today's nature photo: one thing on screen, nothing else.
+  if ((await getLayout()) === "phone") {
+    const photo = (await getEnabledFeatures()).includes("photos") ? photoForMoment(day, minutesOfDay(new Date(), tz)) : null
+    return (
+      <>
+        <section aria-labelledby="focus-h" className="relative isolate -mx-4 -mt-4 flex min-h-[78dvh] flex-col justify-center gap-4 overflow-hidden px-4 py-6">
+          {photo && (
+            <>
+              <Image src={photoUrl(photo, 1200)} alt={photo.alt} fill priority unoptimized sizes="100vw" className="-z-10 object-cover" style={{ backgroundColor: photo.color }} />
+              <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-black/40 via-black/20 to-black/55" />
+            </>
+          )}
+          <h1 id="focus-h" className={photo ? "text-center font-heading text-2xl font-semibold text-white drop-shadow" : "text-center font-heading text-2xl font-semibold"}>
+            Focus
+          </h1>
+          <div className="glass-surface mx-auto w-full max-w-md rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+            <FocusTimerLoader durations={durations} tasks={tasks} categories={categories} />
+          </div>
+          <p className={photo ? "text-center text-xs text-white/85 drop-shadow" : "text-center text-xs text-muted-foreground"}>
+            {focusSessions.length} {focusSessions.length === 1 ? "session" : "sessions"} · {formatDuration(totalMinutes)} focused today
+            {photo && (
+              <>
+                {" · "}
+                <a href={`${photo.profile}?utm_source=timetracker&utm_medium=referral`} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                  Photo: {photo.photographer} / Unsplash
+                </a>
+              </>
+            )}
+          </p>
+        </section>
+        <PageQuote context="focus" />
+      </>
+    )
+  }
 
   return (
     <>
@@ -29,11 +69,7 @@ export default async function FocusPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardContent className="py-4">
-            <FocusTimerLoader
-              durations={{ focus: settings.focusMinutes, short: settings.shortBreak, long: settings.longBreak }}
-              tasks={tasks}
-              categories={categories}
-            />
+            <FocusTimerLoader durations={durations} tasks={tasks} categories={categories} />
           </CardContent>
         </Card>
         <Card>

@@ -1,6 +1,8 @@
 "use client"
 
-import { useOptimistic, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { useEffect, useOptimistic, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { useRouter } from "next/navigation"
+import { useHaptics } from "@/components/layout/layout-context"
 import { Check, CircleSlash, GripVertical, Plus, CircleDashed } from "lucide-react"
 import { categoryMap, CategoryTag } from "@/components/shared"
 import { Button } from "@/components/ui/button"
@@ -29,11 +31,15 @@ type Props = {
   categories: Category[]
   tasks: TaskOption[]
   unscheduled: TaskOption[]
+  /** Phone day view: swipe sideways to these days. */
+  swipe?: { prev: string; next: string }
 }
 
 type Move = { id: string; startsAt: Date; endsAt: Date }
 
-export function PlannerBoard({ view, dates, today, tz, dayStartHour, dayEndHour, blocks, categories, tasks, unscheduled }: Props) {
+export function PlannerBoard({ view, dates, today, tz, dayStartHour, dayEndHour, blocks, categories, tasks, unscheduled, swipe }: Props) {
+  const router = useRouter()
+  const swipeStart = useRef<{ x: number; y: number } | null>(null)
   const [optimistic, applyMove] = useOptimistic(blocks, (state: TimeBlock[], m: Move) =>
     state.map((b) => (b.id === m.id ? { ...b, startsAt: m.startsAt, endsAt: m.endsAt } : b)),
   )
@@ -77,7 +83,24 @@ export function PlannerBoard({ view, dates, today, tz, dayStartHour, dayEndHour,
 
   return (
     <div className="flex gap-4">
-      <div className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-card ring-1 ring-foreground/10">
+      <div
+        className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-card ring-1 ring-foreground/10"
+        onTouchStart={(e) => {
+          // Swipes that start on a block belong to the block (long-press drag), not to the day.
+          if (!swipe || e.touches.length !== 1 || (e.target as HTMLElement).closest("[data-block-id]")) return
+          swipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+        }}
+        onTouchEnd={(e) => {
+          const s0 = swipeStart.current
+          swipeStart.current = null
+          if (!swipe || !s0) return
+          const t = e.changedTouches[0]
+          const dx = t.clientX - s0.x
+          const dy = t.clientY - s0.y
+          // A clear sideways swipe changes the day; anything more vertical is a scroll.
+          if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2) router.push(dx < 0 ? swipe.next : swipe.prev)
+        }}
+      >
         <div className={cn(view === "week" && "min-w-[760px]")}>
           {/* Column headers */}
           <div className="sticky top-0 z-10 flex border-b bg-card">
@@ -257,7 +280,35 @@ function BlockCard({
   const { block, lane, lanes } = placed
   const ref = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
+  const press = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null)
   const [preview, setPreview] = useState<Drag | null>(null)
+  const buzz = useHaptics()
+
+  // While a touch drag is active, stop the page from scrolling under the finger.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const block = (e: TouchEvent) => {
+      if (drag.current) e.preventDefault()
+    }
+    el.addEventListener("touchmove", block, { passive: false })
+    return () => el.removeEventListener("touchmove", block)
+  }, [])
+
+  function cancelPress() {
+    if (press.current) clearTimeout(press.current.timer)
+    press.current = null
+  }
+
+  function activate(pointerId: number, x: number, y: number, mode: Drag["mode"]) {
+    try {
+      ref.current?.setPointerCapture(pointerId)
+    } catch {
+      // The pointer is already gone (very quick tap); moves still bubble to the card.
+    }
+    const colWidth = ref.current?.parentElement?.getBoundingClientRect().width || 1
+    drag.current = { mode, x, y, dx: 0, dy: 0, moved: false, colWidth }
+  }
 
   const snapMinutes = (dy: number) => Math.round(dy / PX_PER_MIN / SNAP) * SNAP
   const dayShift = (d: Drag) => {
@@ -269,16 +320,27 @@ function BlockCard({
   function start(e: ReactPointerEvent, mode: Drag["mode"]) {
     if (e.button !== 0) return
     e.stopPropagation()
-    try {
-      ref.current?.setPointerCapture(e.pointerId)
-    } catch {
-      // The pointer is already gone (very quick tap); moves still bubble to the card.
+    if (e.pointerType === "touch") {
+      // Touch: hold still for a moment to pick the block up; moving sooner scrolls.
+      const { pointerId, clientX, clientY } = e
+      cancelPress()
+      press.current = {
+        x: clientX,
+        y: clientY,
+        timer: setTimeout(() => {
+          press.current = null
+          activate(pointerId, clientX, clientY, mode)
+          buzz(15)
+          setPreview({ ...drag.current! })
+        }, 350),
+      }
+      return
     }
-    const colWidth = ref.current?.parentElement?.getBoundingClientRect().width || 1
-    drag.current = { mode, x: e.clientX, y: e.clientY, dx: 0, dy: 0, moved: false, colWidth }
+    activate(e.pointerId, e.clientX, e.clientY, mode)
   }
 
   function onPointerMove(e: ReactPointerEvent) {
+    if (press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 8) cancelPress()
     const d = drag.current
     if (!d) return
     d.dx = e.clientX - d.x
@@ -289,9 +351,15 @@ function BlockCard({
   }
 
   function onPointerUp() {
+    const tapped = press.current !== null
+    cancelPress()
     const d = drag.current
     drag.current = null
     setPreview(null)
+    if (tapped) {
+      onOpen() // a quick tap on touch opens the block
+      return
+    }
     if (!d) return
     if (!d.moved) {
       if (d.mode === "move") onOpen()
@@ -378,11 +446,13 @@ function BlockCard({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={() => {
+        cancelPress()
         drag.current = null
         setPreview(null)
       }}
       className={cn(
-        "group absolute touch-none overflow-hidden rounded-md border-l-[3px] px-1.5 text-xs select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        // pan-y: touching a block still scrolls the day; a long press picks it up.
+        "group absolute touch-pan-y overflow-hidden rounded-md border-l-[3px] px-1.5 text-xs select-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         preview ? "z-20 cursor-grabbing shadow-lg" : "cursor-grab",
         block.status === "skipped" && "opacity-50",
       )}

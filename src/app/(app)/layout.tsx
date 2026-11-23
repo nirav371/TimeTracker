@@ -3,7 +3,7 @@ import { MobileBar, Sidebar } from "@/components/layout/app-nav"
 import { NowRail } from "@/components/layout/now-rail"
 import { ShellProvider } from "@/components/layout/shell"
 import { getAppearanceContext, getLayout } from "@/features/settings/appearance"
-import { getEnabledFeatures } from "@/features/settings/queries"
+import { getEnabledFeatures, getSettings } from "@/features/settings/queries"
 import { loadRail, type RailData } from "@/features/today/rail"
 
 // Two designs, one brain: the server picks the phone or desktop shell for this
@@ -52,7 +52,7 @@ function PhoneShell({ children }: { children: ReactNode }) {
 }
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const [enabled, { appearance, photo }, layout] = await Promise.all([getEnabledFeatures(), getAppearanceContext(), getLayout()])
+  const [enabled, { appearance, photo }, layout, settings] = await Promise.all([getEnabledFeatures(), getAppearanceContext(), getLayout(), getSettings()])
   // The Now rail is desktop only, so the phone never pays for its data.
   const rail = layout === "desktop" ? await loadRail() : null
   return (
@@ -61,6 +61,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       layout={layout}
       shortcuts={appearance.shortcuts}
       haptics={appearance.haptics}
+      tz={settings.timezone}
       themeChoice={appearance.theme}
       photoCredit={photo ? { name: photo.photographer, profile: photo.profile } : null}
     >

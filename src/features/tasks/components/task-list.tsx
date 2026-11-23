@@ -1,7 +1,9 @@
 "use client"
 
 import { useOptimistic, useState } from "react"
-import { CalendarClock, CircleDot, Ellipsis, Flag, Pause, Pencil, Play, Plus, Timer, Trash2 } from "lucide-react"
+import { CalendarClock, Check, CircleDot, Ellipsis, Flag, Pause, Pencil, Play, Plus, RotateCcw, Sun, Sunrise, Timer, Trash2 } from "lucide-react"
+import { useLayout } from "@/components/layout/layout-context"
+import { SwipeRow } from "@/components/swipe-row"
 import { categoryMap, CategoryTag } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -19,7 +21,7 @@ import { cn } from "@/lib/utils"
 import { addDays, formatDateLabel, formatDuration, minutesOfDay } from "@/lib/time"
 import type { Category, Task, TaskStatus } from "@/lib/types"
 import { BlockDialog, type BlockSeed } from "@/features/planner/components/block-dialog"
-import { createTask, deleteTask, setTaskStatus } from "../actions"
+import { createTask, deleteTask, setTaskStatus, updateTask } from "../actions"
 import { PRIORITIES, TaskDialog, type TaskDialogState } from "./task-dialog"
 
 export function dueLabel(due: string | null, today: string): { text: string; tone: "overdue" | "today" | "normal" } | null {
@@ -53,6 +55,13 @@ export function TaskList({ tasks, categories, today, tz, openTasks, emptyText = 
   const { pending, run } = useAction()
   const now = useNow()
   const cats = categoryMap(categories)
+  // On the phone, rows swipe: right to complete, left to move to today (or tomorrow).
+  const phone = useLayout() === "phone"
+
+  function setDue(task: Task, dueDate: string) {
+    const { title, notes, categoryId, priority, estimateMinutes } = task
+    run(() => updateTask(task.id, { title, notes, categoryId, priority, estimateMinutes, dueDate }), dueDate === today ? "Moved to today" : "Moved to tomorrow")
+  }
 
   function setStatus(task: Task, status: TaskStatus) {
     run(async () => {
@@ -102,7 +111,23 @@ export function TaskList({ tasks, categories, today, tz, openTasks, emptyText = 
             const pri = PRIORITIES.find((p) => p.value === task.priority)
             const done = task.status === "done"
             return (
-              <li key={task.id} className={cn("flex items-start gap-3 px-3", compact ? "py-2" : "py-2.5")}>
+              <SwipeRow
+                key={task.id}
+                enabled={phone}
+                className={cn("flex items-start gap-3 px-3", compact ? "py-2" : "py-2.5")}
+                left={
+                  done
+                    ? { label: "Not done", icon: RotateCcw, color: "oklch(0.5 0.02 260)", onCommit: () => setStatus(task, "todo") }
+                    : { label: "Done", icon: Check, color: "oklch(0.55 0.15 150)", onCommit: () => setStatus(task, "done") }
+                }
+                right={
+                  done
+                    ? undefined
+                    : task.dueDate === today
+                      ? { label: "Tomorrow", icon: Sunrise, color: "oklch(0.52 0.13 255)", onCommit: () => setDue(task, addDays(today, 1)) }
+                      : { label: "Today", icon: Sun, color: "oklch(0.55 0.15 60)", onCommit: () => setDue(task, today) }
+                }
+              >
                 <Checkbox
                   className="mt-0.5"
                   checked={done}
@@ -171,7 +196,7 @@ export function TaskList({ tasks, categories, today, tz, openTasks, emptyText = 
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              </li>
+              </SwipeRow>
             )
           })}
         </ul>

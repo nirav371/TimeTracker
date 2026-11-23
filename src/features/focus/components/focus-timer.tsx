@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Pause, Play, RotateCcw, SkipForward, Square } from "lucide-react"
+import { useHaptics } from "@/components/layout/layout-context"
 import { CategorySelect, Field } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
@@ -77,12 +78,53 @@ function notify(title: string, body: string) {
   }
 }
 
+/**
+ * Keeps the screen on while a session runs (Screen Wake Lock), so the phone
+ * doesn't dim mid-focus. Released when the timer stops; taken again if you
+ * come back to the tab. Browsers without it just behave as before.
+ */
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || typeof navigator === "undefined" || !("wakeLock" in navigator)) return
+    let lock: WakeLockSentinel | null = null
+    let cancelled = false
+    const acquire = async () => {
+      try {
+        const next = await navigator.wakeLock.request("screen")
+        if (cancelled) {
+          void next.release()
+          return
+        }
+        lock = next
+        // The browser drops the lock when the tab is hidden; take it again on return.
+        next.addEventListener("release", () => {
+          if (lock === next) lock = null
+        })
+      } catch {
+        // Denied (battery saver, hidden tab): the timer still works.
+      }
+    }
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && !lock) void acquire()
+    }
+    void acquire()
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      cancelled = true
+      document.removeEventListener("visibilitychange", onVisible)
+      void lock?.release()
+    }
+  }, [active])
+}
+
 type Props = { durations: Durations; tasks: Task[]; categories: Category[] }
 
 export default function FocusTimer({ durations, tasks, categories }: Props) {
   const [timer, setTimer] = useState<TimerState>(load)
   const [now, setNow] = useState(() => Date.now())
   const { run } = useAction()
+  const buzz = useHaptics()
+  useWakeLock(timer.status === "running")
 
   useEffect(() => persist(timer), [timer])
 
@@ -132,6 +174,7 @@ export default function FocusTimer({ durations, tasks, categories }: Props) {
     }
     if (completed) {
       chime()
+      buzz([30, 80, 30, 80, 60])
       notify(state.mode === "focus" ? "Focus session done" : "Break over", state.mode === "focus" ? "Time for a break." : "Ready for the next focus session?")
     }
   }

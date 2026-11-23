@@ -35,8 +35,9 @@ Reading is forgiving: missing, unknown or old values fall back to defaults, so n
    - `glass` (frosted panels or solid)
    - `backdrop`: `glow`, `photo` or `none`
    - `preview` colours for the Settings card
-2. Add its variables to [`src/app/themes.css`](../src/app/themes.css) as a `:root[data-theme="<id>"] { … }` block. Copy an existing block; the variables are the shadcn tokens plus `--glass-*` and `--backdrop-*`.
-3. Make sure text stays at 4.5:1 contrast on its panels, including over the glow or photo.
+2. Add its variables to [`src/app/themes.css`](../src/app/themes.css) as a `:root[data-theme="<id>"] { … }` block. Copy an existing block; the variables are the shadcn tokens plus `--glass-*`. For a glass theme, use a tinted card (like Midnight's smoked glass), not plain white at a few percent: glass needs contrast with what is behind it.
+3. Give it a **scene**: a `:root[data-theme="<id>"] .app-backdrop, .scene-<id>` rule for the base, plus `::before` for anything that moves and `::after` for a foreground (ridge, vignette, grain). The same rules draw its Settings preview. Keep movement slow; Reduce motion stops it and Reduce transparency hides the scene.
+4. Run the tests: the contrast test checks text at 4.5:1 on its background, cards and popovers for every accent.
 
 It then appears in Settings › Appearance, the sidebar theme menu and the ⌘K palette automatically.
 
@@ -65,12 +66,33 @@ Every change goes through a typed **command**, declared once. The UI calls it th
 
 The registry test checks that names are unique, deletes are marked destructive, and every input converts to JSON Schema.
 
+## Give a page a phone and a desktop design
+
+Phones and computers get separate designs ([`src/lib/layout.ts`](../src/lib/layout.ts)).
+
+- In a page (server component): `const layout = await getLayout()` from [`src/features/settings/appearance.ts`](../src/features/settings/appearance.ts). Load the data once, then render the phone or desktop view. Focus and Planner are examples.
+- In a client component: `useLayout()` from [`src/components/layout/layout-context.ts`](../src/components/layout/layout-context.ts).
+- Dialogs become bottom sheets on the phone by themselves. Pass `sheet={false}` to opt out, as the command palette does.
+- Phone targets are 44px. Use `useHaptics()` for a light vibration on meaningful actions. It respects the Vibration setting.
+
+## Make a list draggable
+
+1. Render it with `SortableList` from [`src/components/dnd/sortable-list.tsx`](../src/components/dnd/sortable-list.tsx): pass `items`, a `name` for each item, `renderItem` (put the `handle` it gives you somewhere visible) and `onReorder(ids)`. Mouse, long-press touch, keyboard and screen-reader announcements are built in.
+2. Save with a reorder command that takes the full ordered list of ids (`orderedIds` in [`src/lib/schemas.ts`](../src/lib/schemas.ts)), like `habits.reorder`.
+3. Always add a one-click alternative, such as Move up / Move down buttons or menu items using `moveBy()` from [`src/lib/order.ts`](../src/lib/order.ts). Dragging must never be the only way (WCAG 2.5.7).
+
+## Add a keyboard shortcut
+
+Add it to `useShortcuts` and the `SHORTCUTS` list in [`src/components/layout/shortcuts.tsx`](../src/components/layout/shortcuts.tsx) (go-to pages live in `GO`). Single-key shortcuts run only on the desktop design, never while typing or in a dialog, and the whole set can be switched off in Settings (WCAG 2.1.4). The `?` sheet lists them automatically.
+
 ## Add a dashboard widget
 
 1. **Register it** in `WIDGETS` in [`src/lib/widgets.ts`](../src/lib/widgets.ts): `id`, `label`, `description`, the `feature` it belongs to, and `size` (`full` or `half`).
+   - `devices: ["desktop"]` (or `["phone"]`) limits it to one design, like the Day at a glance ribbon. On the phone the default order comes from `PHONE_ORDER`.
+   - A renderer can branch on `data.layout` for a phone version, like the Now card and habit tiles.
 2. **Render it** by adding a component to `WIDGET_RENDERERS` in [`src/features/today/widgets.tsx`](../src/features/today/widgets.tsx). It receives the shared `TodayData`. Add any new data to [`src/features/today/data.ts`](../src/features/today/data.ts), and load it only when the widget is visible.
 
-The new widget appears for everyone automatically, after their saved order. It can be hidden or moved in **Customize** (on Today, or "Customize dashboard" in the ⌘K palette), and it disappears while its feature is off. A half-width widget left alone in a row stretches to full width.
+The new widget appears for everyone automatically, at its place in the registry, even on a Today someone has already arranged. In **Customize** (on Today, or "Customize dashboard" in the ⌘K palette) it can be dragged, made half or full width on desktop, or hidden; it disappears while its feature is off. A half-width widget left alone in a row stretches to full width.
 
 ## Add a Guide rule
 
