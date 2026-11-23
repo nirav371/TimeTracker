@@ -9,6 +9,7 @@ This is the evidence behind TimeTracker's features and design. Every feature tha
 | [01-time-management-science.md](01-time-management-science.md) | Planning, priorities, goals, procrastination, habits, motivation, attention, energy and breaks, nature, self-tracking, reflection, the value of time, reminders, and myths we won't build on |
 | [02-ux-and-visual-design.md](02-ux-and-visual-design.md) | UX laws and perception research, the clean and minimal design rules, navigation structure, and a benchmark of 11 apps |
 | [03-feature-catalogue.md](03-feature-catalogue.md) | Every feature: what it does, its research basis, whether it starts on, and which subplan builds it |
+| [04-fabulous-study.md](04-fabulous-study.md) | A study of the Fabulous habit app: how it works, what users praise and dislike, which of its ideas the evidence supports, and where they would fit in our roadmap |
 | [decisions.md](decisions.md) | Decisions taken after the research |
 
 Content files used by the app:

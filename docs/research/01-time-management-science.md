@@ -143,6 +143,7 @@ This report gathers what research says about managing time, attention, habits an
 | "25 minutes is the optimal focus length" | No study favours 25/5; a controlled comparison found no advantage (Smits et al. 2025 · [doi](https://doi.org/10.3390/bs15070861)). |
 | "Multitasking damages your brain" | The well-known finding mostly failed to replicate (Wiradhany & Nieuwenstein 2017 · [doi](https://doi.org/10.3758/s13414-017-1408-4)). Task-switching *costs* are real. |
 | "Unfinished tasks stick in memory" (Zeigarnik) | Not supported by a 2025 meta-analysis. The urge to *resume* them is. |
+| "Self-set deadlines beat procrastination" (Ariely & Wertenbroch 2002) | Retracted on 2 Sept 2026 after a failed replication and evidence of data tampering ([Retraction Watch](https://retractionwatch.com/2026/09/03/procrastination-study-duke-dan-ariely-psychological-science-data-colada-tampering-retraction/)). Don't cite it, or pledges built on it. |
 
 ## The design rules this adds up to
 
