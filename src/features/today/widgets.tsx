@@ -19,6 +19,8 @@ import type { WidgetId } from "@/lib/widgets"
 import { InboxWidget } from "@/features/captures/components/inbox-widget"
 import { Top3Card } from "@/features/top3/components/top3-card"
 import { TimerCard } from "@/features/timelog/components/timer-card"
+import { CelebrateWhen } from "@/components/celebration"
+import { StrengthMeter } from "@/features/habits/components/strength-meter"
 import { DayRibbon } from "./components/day-ribbon"
 import { HabitTiles } from "./components/habit-tiles"
 import { NowCard } from "./components/now-card"
@@ -195,6 +197,7 @@ function HabitsWidget({ habits, habitsMet, counts, today, layout }: TodayData) {
         <LinkAction href="/habits">Manage</LinkAction>
       </CardHeader>
       <CardContent>
+        <CelebrateWhen done={habits.length > 0 && habitsMet === habits.length} message="Every habit done today. Nicely kept." />
         {habits.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Sparkles className="size-4" />
@@ -376,6 +379,27 @@ function TimelogWidget({ timelog, totals, categories, blocks, now }: TodayData) 
   )
 }
 
+function HabitStrengthWidget({ strengths }: TodayData) {
+  const shown = strengths.slice(0, 5)
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Habit strength</CardTitle>
+        <CardDescription>How automatic each habit is becoming, from your check-ins.</CardDescription>
+        <LinkAction href="/habits">Habits</LinkAction>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {shown.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Add a habit and check it off; its strength grows with each day you do it.</p>
+        ) : (
+          shown.map(({ habit, strength }) => <StrengthMeter key={habit.id} name={habit.name} strength={strength} color={habit.color} compact />)
+        )}
+        <WhyThisWorks ids={["lally-2010-habit-formation"]} label="Why 66 days?" />
+      </CardContent>
+    </Card>
+  )
+}
+
 export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> = {
   moment: MomentWidget,
   ribbon: RibbonWidget,
@@ -389,6 +413,7 @@ export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> 
   schedule: ScheduleWidget,
   tasks: TasksWidget,
   habits: HabitsWidget,
+  "habit-strength": HabitStrengthWidget,
   wins: WinsWidget,
   week: WeekWidget,
 }

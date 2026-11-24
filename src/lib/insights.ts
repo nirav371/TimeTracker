@@ -256,7 +256,10 @@ export function computeInsights(input: InsightsInput): Insights {
 
   // Habits: scheduled days from the habit's first day (or first log) up to today.
   const logsByHabit = new Map<string, Map<string, number>>()
+  // Rest days (excused) never count against a habit.
+  const restDays = new Set<string>()
   for (const log of input.habitLogs) {
+    if (log.excused) restDays.add(`${log.habitId}|${log.date}`)
     if (!logsByHabit.has(log.habitId)) logsByHabit.set(log.habitId, new Map())
     logsByHabit.get(log.habitId)!.set(log.date, log.count)
   }
@@ -271,7 +274,7 @@ export function computeInsights(input: InsightsInput): Insights {
       let met = 0
       if (start <= lastCounted) {
         for (const d of datesInRange(start, lastCounted)) {
-          if (!isScheduled(h.daysOfWeek, d)) continue
+          if (!isScheduled(h.daysOfWeek, d) || restDays.has(`${h.id}|${d}`)) continue
           const done = (counts.get(d) ?? 0) >= h.targetPerDay
           if (d === today && !done) continue // the day is not over yet
           scheduled += 1

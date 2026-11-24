@@ -18,7 +18,8 @@ import { coveredIntervals, dayWindow, findGaps, untrackedMinutes } from "@/lib/t
 import { isImportant, isUrgent } from "@/lib/priorities"
 import { guide, type Suggestion } from "@/lib/guide"
 import { computeInsights, type Insights } from "@/lib/insights"
-import { isScheduled } from "@/lib/streaks"
+import { isScheduled, habitSince } from "@/lib/streaks"
+import { habitStrength, type Strength } from "@/lib/habit-strength"
 import type { QuoteItem } from "@/lib/quotes"
 import { addDays, dateKey, minutesBetween, minutesOfDay, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
 import type { Category, FocusSession, Habit, Routine, Task, TimeBlock, TimeEntry } from "@/lib/types"
@@ -62,6 +63,8 @@ export type TodayData = {
   /** Today's Top 3, and yesterday's unfinished ones to carry over. */
   top3: Task[]
   top3CarryOver: Task[]
+  /** How automatic each active habit is becoming, strongest first (while Habit strength is on). */
+  strengths: { habit: Habit; strength: Strength }[]
   /** Time log: the running timer, recent activities to restart, and untracked minutes so far today. */
   timelog: { running: TimeEntry | null; recent: Activity[]; untracked: number; entries: TimeEntry[] }
 }
@@ -127,7 +130,25 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
   const count = (date: string) => new Map(logs.filter((l) => l.date === date).map((l) => [l.habitId, l.count]))
   const counts = count(today)
   const before = count(yesterday)
-  const habits = has("habits") ? allHabits.filter((h) => isScheduled(h.daysOfWeek, today)) : []
+  // Rest days: the habit isn't expected that day, and it never counts against it.
+  const restOn = (date: string) => new Set(logs.filter((l) => l.date === date && l.excused).map((l) => l.habitId))
+  const restToday = restOn(today)
+  const restYesterday = restOn(yesterday)
+  const habits = has("habits") ? allHabits.filter((h) => isScheduled(h.daysOfWeek, today) && !restToday.has(h.id)) : []
+
+  // Habit strength needs each habit's whole history; only loaded when something shows it.
+  const strengthOn = has("habits") && has("habit-strength") && (shows("habit-strength") || shows("guide"))
+  const history = strengthOn ? await listHabitLogs() : []
+  const strengths = allHabits
+    .filter(() => strengthOn)
+    .map((habit) => {
+      const own = history.filter((l) => l.habitId === habit.id)
+      const counts = new Map(own.map((l) => [l.date, l.count]))
+      const rest = new Set(own.filter((l) => l.excused).map((l) => l.date))
+      return { habit, strength: habitStrength({ daysOfWeek: habit.daysOfWeek, targetPerDay: habit.targetPerDay, counts, rest, since: habitSince(habit.createdAt, counts, tz), today }) }
+    })
+    .sort((a, b) => b.strength.value - a.strength.value)
+  const strengthOf = new Map(strengths.map((s) => [s.habit.id, s.strength.value]))
   const met = (h: Habit, c: Map<string, number>) => (c.get(h.id) ?? 0) >= h.targetPerDay
   const focusSessions = focus.filter((f) => f.kind === "focus")
   const focusMinutes = focusSessions.reduce((sum, f) => sum + minutesBetween(f.startedAt, f.endedAt), 0)
@@ -144,7 +165,9 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
       name: h.name,
       scheduledToday: true,
       doneToday: met(h, counts),
-      missedYesterday: isScheduled(h.daysOfWeek, yesterday) && dateKey(h.createdAt, tz) <= yesterday && !met(h, before),
+      missedYesterday: isScheduled(h.daysOfWeek, yesterday) && !restYesterday.has(h.id) && dateKey(h.createdAt, tz) <= yesterday && !met(h, before),
+      tinyVersion: h.tinyVersion,
+      strength: strengthOf.get(h.id),
     })),
     focusMinutesToday: focusMinutes,
     hasDailyReview: review !== null,
@@ -185,5 +208,6 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     top3,
     top3CarryOver: top3Yesterday.filter((t) => t.status !== "done" && !top3.some((p) => p.id === t.id)),
     timelog: { running, recent, untracked: untrackedMinutes(gaps), entries },
+    strengths,
   }
 }

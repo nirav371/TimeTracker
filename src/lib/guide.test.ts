@@ -97,6 +97,19 @@ describe("guide", () => {
     expect(ids({ importantUnscheduled: 0 })).not.toContain("schedule-important")
   })
 
+  it("names the tiny version when a habit slipped yesterday", () => {
+    const habit = { name: "Read", scheduledToday: true, doneToday: false, missedYesterday: true, tinyVersion: "one page" }
+    expect(guide(input({ habits: [habit] })).find((s) => s.id === "never-miss-twice")?.body).toContain("“one page”")
+  })
+
+  it("offers to grow a tiny habit once it's getting easier", () => {
+    const habit = { name: "Read", scheduledToday: true, doneToday: true, missedYesterday: false, tinyVersion: "one page" }
+    const enabled = ["dashboard", "habits", "habit-strength"]
+    expect(ids({ habits: [{ ...habit, strength: 0.7 }], enabled })).toContain("grow-habit")
+    expect(ids({ habits: [{ ...habit, strength: 0.3 }], enabled })).not.toContain("grow-habit")
+    expect(ids({ habits: [{ ...habit, strength: 0.7, tinyVersion: null }], enabled })).not.toContain("grow-habit")
+  })
+
   it("asks about a timer left running for hours, not a normal one", () => {
     const long = guide(input({ timer: { title: "Report", minutes: 5 * 60 + 10 } })).find((s) => s.id === "timer-long")
     expect(long?.title).toBe("Your timer has been running for 5h 10m")

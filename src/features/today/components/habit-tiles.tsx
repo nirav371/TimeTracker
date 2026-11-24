@@ -1,5 +1,6 @@
 "use client"
 
+import { CelebrateWhen } from "@/components/celebration"
 import { useOptimistic } from "react"
 import Link from "next/link"
 import { Check, Sparkles } from "lucide-react"
@@ -18,6 +19,7 @@ export function HabitTiles({ habits, counts, date }: { habits: Habit[]; counts: 
   const met = habits.filter((h) => (counts[h.id] ?? 0) >= h.targetPerDay).length
   return (
     <section aria-labelledby="tiles-h" className="grid gap-3">
+      <CelebrateWhen done={habits.length > 0 && met === habits.length} message="Every habit done today. Nicely kept." />
       <div className="flex items-baseline justify-between">
         <h2 id="tiles-h" className="text-sm font-medium">
           Habits

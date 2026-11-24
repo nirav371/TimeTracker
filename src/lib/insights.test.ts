@@ -165,6 +165,10 @@ describe("computeInsights", () => {
       targetPerDay: 1,
       unit: null,
       archived: false,
+      cue: null,
+      cueTime: null,
+      anchorHabitId: null,
+      tinyVersion: null,
       createdAt: at("2026-09-01", 8),
     }
     // Thu 1 … Wed 7 Oct with today = Mon 5 → scheduled Thu 1, Fri 2, Mon 5
@@ -173,12 +177,43 @@ describe("computeInsights", () => {
         today: "2026-10-05",
         habits: [habit],
         habitLogs: [
-          { habitId: "h", date: "2026-10-01", count: 1 },
-          { habitId: "h", date: "2026-10-05", count: 1 },
+          { habitId: "h", date: "2026-10-01", count: 1, excused: false },
+          { habitId: "h", date: "2026-10-05", count: 1, excused: false },
         ],
       }),
     )
     expect(r.habits[0]).toMatchObject({ scheduled: 3, met: 2 })
+  })
+
+  it("never counts a rest day against a habit", () => {
+    const habit: Habit = {
+      id: "h",
+      name: "Run",
+      categoryId: null,
+      color: "#000",
+      daysOfWeek: [1, 2, 3, 4, 5],
+      targetPerDay: 1,
+      unit: null,
+      archived: false,
+      cue: null,
+      cueTime: null,
+      anchorHabitId: null,
+      tinyVersion: null,
+      createdAt: at("2026-09-01", 8),
+    }
+    // Scheduled Thu 1, Fri 2, Mon 5; Fri 2 was a rest day.
+    const r = computeInsights(
+      input({
+        today: "2026-10-05",
+        habits: [habit],
+        habitLogs: [
+          { habitId: "h", date: "2026-10-01", count: 1, excused: false },
+          { habitId: "h", date: "2026-10-02", count: 0, excused: true },
+          { habitId: "h", date: "2026-10-05", count: 1, excused: false },
+        ],
+      }),
+    )
+    expect(r.habits[0]).toMatchObject({ scheduled: 2, met: 2, rate: 1 })
   })
 
   it("does not count an unfinished today as missed", () => {
@@ -191,9 +226,13 @@ describe("computeInsights", () => {
       targetPerDay: 8,
       unit: null,
       archived: false,
+      cue: null,
+      cueTime: null,
+      anchorHabitId: null,
+      tinyVersion: null,
       createdAt: at("2026-10-07", 8),
     }
-    const r = computeInsights(input({ habits: [habit], habitLogs: [{ habitId: "h", date: "2026-10-07", count: 3 }] }))
+    const r = computeInsights(input({ habits: [habit], habitLogs: [{ habitId: "h", date: "2026-10-07", count: 3, excused: false }] }))
     expect(r.habits[0]).toMatchObject({ scheduled: 0, met: 0, rate: null })
   })
 

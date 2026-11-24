@@ -1,5 +1,6 @@
 "use client"
 
+import { CelebrateWhen } from "@/components/celebration"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -161,6 +162,7 @@ export function NowRail({ data }: { data: RailData }) {
             <h2 id="rail-habits" className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               Habits today
             </h2>
+            <CelebrateWhen done={data.habits.every((h) => (data.counts[h.id] ?? 0) >= h.targetPerDay)} message="Every habit done today. Nicely kept." />
             <ul className="grid gap-1.5">
               {data.habits.map((h) => (
                 <li key={h.id} className="flex items-center gap-2">

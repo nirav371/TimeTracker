@@ -3,6 +3,7 @@
 import { useMemo, useOptimistic, useState } from "react"
 import { History, PartyPopper, Plus, Search, Star, Target, X } from "lucide-react"
 import { SortableList } from "@/components/dnd/sortable-list"
+import { CelebrateWhen } from "@/components/celebration"
 import { useHaptics, useLayout } from "@/components/layout/layout-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -64,6 +65,7 @@ export function Top3Card({ date, picked, open, carryOver }: Props) {
         <CardDescription>{list.length === 0 ? "What would make today a good day?" : `${done} of ${list.length} done`}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
+        <CelebrateWhen done={allDone} message="Top 3 done. Anything else today is a bonus." />
         {allDone && (
           <p className="flex items-center gap-2 rounded-lg bg-emerald-500/12 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-300">
             <PartyPopper className="size-4" />

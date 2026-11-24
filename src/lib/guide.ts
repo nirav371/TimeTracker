@@ -28,7 +28,16 @@ export type GuideInput = {
   /** Open (not done) tasks. */
   tasks: { title: string; dueDate: string | null; status: "todo" | "doing" | "done" }[]
   today: string
-  habits: { name: string; scheduledToday: boolean; doneToday: boolean; missedYesterday: boolean }[]
+  habits: {
+    name: string
+    scheduledToday: boolean
+    doneToday: boolean
+    missedYesterday: boolean
+    /** The smallest version, if set ("2 minutes"). */
+    tinyVersion?: string | null
+    /** Habit strength, 0 to 1 (while Habit strength is on). */
+    strength?: number
+  }[]
   focusMinutesToday: number
   hasDailyReview: boolean
   /** Items waiting in the capture inbox, and how many days the oldest has waited. */
@@ -45,6 +54,8 @@ export type GuideInput = {
   untrackedMinutes?: number
 }
 
+/** Habit strength at which a tiny habit is offered to grow. */
+const GROW_AT = 0.6
 /** A timer running this long was probably forgotten. */
 const LONG_TIMER_MINUTES = 4 * 60
 /** Enough untracked time to be worth filling in. */
@@ -125,7 +136,9 @@ export function guide(input: GuideInput): Suggestion[] {
         id: "never-miss-twice",
         tone: "nudge",
         title: `${slipping.name} slipped yesterday. Today keeps it going`,
-        body: "One missed day doesn't undo a habit. Doing it today, even a small version, is what counts.",
+        body: slipping.tinyVersion
+          ? `One missed day doesn't undo a habit. Today, even just “${slipping.tinyVersion}” keeps it going.`
+          : "One missed day doesn't undo a habit. Doing it today, even a small version, is what counts.",
         action: { label: "Habits", href: "/habits" },
         science: ["lally-2010-habit-formation", "breines-chen-2012-self-compassion"],
         priority: 75,
@@ -220,6 +233,20 @@ export function guide(input: GuideInput): Suggestion[] {
       action: { label: "Open the matrix", href: "/tasks?view=matrix" },
       science: ["zhu-2018-mere-urgency", "gollwitzer-sheeran-2006-ii-meta"],
       priority: 48,
+    })
+  }
+
+  // A tiny habit that's getting easier is ready to grow a little.
+  const growing = has("habit-strength") ? input.habits.find((h) => h.tinyVersion && (h.strength ?? 0) >= GROW_AT) : undefined
+  if (growing) {
+    out.push({
+      id: "grow-habit",
+      tone: "celebrate",
+      title: `${growing.name} is getting easier`,
+      body: `You've kept “${growing.tinyVersion}” going. If it feels easy, you could grow it a little, or keep it tiny: both are fine.`,
+      action: { label: "Habits", href: "/habits" },
+      science: ["lally-2010-habit-formation"],
+      priority: 18,
     })
   }
 

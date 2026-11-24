@@ -990,7 +990,7 @@ export const SCIENCE: readonly ScienceEntry[] = [
     url: "https://doi.org/10.1177/0146167216676480",
     evidence: "B",
     topic: "motivation",
-    appliesTo: ["routine-sound", "routine-player"],
+    appliesTo: ["routine-sound", "routine-player", "celebrations"],
     inApp: "Routines aim to feel pleasant while you do them, with a calm sound for each step, rather than leaning on rewards afterwards.",
     caution: "Enjoyment was measured, not manipulated, so it predicts rather than proves.",
   },

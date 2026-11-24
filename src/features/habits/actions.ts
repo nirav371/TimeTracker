@@ -27,6 +27,11 @@ export async function setHabitCount(habitId: string, date: string, count: number
   return runCommand(commands.logHabit, { habitId, date, count })
 }
 
+/** Marks a scheduled day as a rest day (or clears it). Rest days never count against a habit. */
+export async function setRestDay(habitId: string, date: string, rest: boolean) {
+  return runCommand(commands.setRestDay, { habitId, date, rest })
+}
+
 export async function reorderHabits(ids: string[]) {
   return runCommand(commands.reorderHabits, { ids })
 }

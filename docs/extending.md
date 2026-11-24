@@ -93,6 +93,13 @@ Importance and urgency come from data tasks already have ([`src/lib/priorities.t
 - To read or set a day's Top 3 use `listTop3(date)` and the `top3.set` command ([`src/features/top3/`](../src/features/top3/)). It takes up to three task ids in order and replaces that day's list.
 - Estimate nudges: `calibrate(samples, categoryId)` then `estimateNudge(minutes, calibration)`, with samples from `estimateHistory()` in [`src/features/tasks/calibration.ts`](../src/features/tasks/calibration.ts). Only nudge a value the person just typed.
 
+## Work with habits
+
+- Strength: `habitStrength({ daysOfWeek, targetPerDay, counts, rest, since, today })` from [`src/lib/habit-strength.ts`](../src/lib/habit-strength.ts). Show it with `StrengthMeter`. Pass rest days (`habit_logs.excused`) to it and to `habitStreaks`, and skip them anywhere a habit is "expected" (Today, the rail, Insights).
+- Cues: `habit.anchorHabitId` (stacking) or `habit.cue` (an everyday moment), plus an optional `cueTime`. `habits.update` leaves them alone unless given, and refuses loops.
+- Rest days: the `habits.setRestDay` command. Logging a count on a rest day makes it a normal day again.
+- Celebrate a finish with `<CelebrateWhen done={…} message="…" />` from [`src/components/celebration.tsx`](../src/components/celebration.tsx). It fires only when `done` turns true while you're there, never on page load, and respects the Celebrations switch and Reduce motion.
+
 ## Count tracked time
 
 Tracked time has three sources: planned blocks marked done, focus sessions, and time-log entries ([`src/lib/insights.ts`](../src/lib/insights.ts), [`src/lib/timelog.ts`](../src/lib/timelog.ts)).

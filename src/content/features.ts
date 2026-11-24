@@ -46,6 +46,7 @@ export const FEATURES = [
   { key: "habits", label: "Habits", description: "Daily habits with check-offs, streaks and a heatmap.", group: "Grow", defaultOn: true, subplan: 0 },
   { key: "habit-cues", label: "When–then plans", description: "Attach each habit to a cue: \"After coffee, I will…\".", group: "Grow", defaultOn: true, subplan: 7 },
   { key: "habit-strength", label: "Habit strength", description: "Tracks how automatic a habit is becoming. One missed day is fine.", group: "Grow", defaultOn: true, subplan: 7 },
+  { key: "celebrations", label: "Celebrations", description: "A brief, quiet moment when your Top 3 or the day's habits are done. Follows reduce motion.", group: "Grow", defaultOn: true, subplan: 7 },
   { key: "review", label: "Reviews", description: "Daily and weekly reflection with your numbers pre-filled.", group: "Grow", defaultOn: true, subplan: 0 },
   { key: "shutdown", label: "Evening shutdown", description: "Close the day: plan tomorrow so open loops stop nagging.", group: "Grow", defaultOn: true, subplan: 8 },
   { key: "gratitude", label: "Three good things", description: "End the day by noting three things that went well.", group: "Grow", defaultOn: true, subplan: 8 },

@@ -39,6 +39,7 @@ Since you asked for everything, set your install to **Everything** and switch of
 | Habits | `habits` | Grow | on | built | Habit formation (Lally 2010); feedback over rewards (Deci et al. 1999) |
 | When–then plans | `habit-cues` | Grow | on | 7 | If–then plans, d = .65 (Gollwitzer & Sheeran 2006; Sheeran et al. 2025); anchoring (Judah 2013) |
 | Habit strength | `habit-strength` | Grow | on | 7 | Gradual automaticity, one miss is fine (Lally 2010); streak repair (Silverman & Barasch 2023) |
+| Celebrations | `celebrations` | Grow | on | 7 | Enjoyment now keeps you going (Woolley & Fishbach 2017); rewards stay small, as app rewards alone don't build habits (Stawarz 2015) |
 | Reviews | `review` | Grow | on | built | Control of time (Macan 1994); reflection (Di Stefano, preprint); peak-end (Alaybek 2022) |
 | Evening shutdown | `shutdown` | Grow | on | 8 | Plan-making (Masicampo & Baumeister 2011); detachment (Wendsche 2017) |
 | Three good things | `gratitude` | Grow | on | 8 | Gratitude, small effects (Davis 2016; Emmons & McCullough 2003) |

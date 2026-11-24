@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Ellipsis, Flame, Pencil, Plus, Sparkles, Trash2, Trophy } from "lucide-react"
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Ellipsis, Flame, Link2, Pencil, Plus, Sprout, Sparkles, Trash2, Trophy } from "lucide-react"
 import { moveBy, SortableList } from "@/components/dnd/sortable-list"
 import { EmptyState } from "@/components/shared"
 import { Badge } from "@/components/ui/badge"
@@ -18,9 +18,12 @@ import { useAction } from "@/hooks/use-action"
 import { cn } from "@/lib/utils"
 import { describeDays, formatDateLabel } from "@/lib/time"
 import type { Category, Habit } from "@/lib/types"
+import type { Strength } from "@/lib/habit-strength"
+import { CelebrateWhen } from "@/components/celebration"
 import { deleteHabit, reorderHabits, setHabitArchived, setHabitCount } from "../actions"
 import { HabitCheck } from "./habit-check"
 import { HabitDialog, type HabitDialogState } from "./habit-dialog"
+import { StrengthMeter } from "./strength-meter"
 
 export type HabitCardData = {
   habit: Habit
@@ -29,7 +32,16 @@ export type HabitCardData = {
   best: number
   /** 12 weeks × 7 days, column-major, oldest first. */
   cells: { date: string; count: number; scheduled: boolean; future: boolean }[]
+  /** How automatic it's becoming (while Habit strength is on). */
+  strength: Strength | null
+  /** The habit it follows, for stacked habits. */
+  anchorName: string | null
+  /** Scheduled today and not a rest day. */
+  dueToday: boolean
 }
+
+/** Habit strength at which a tiny habit is offered to grow. */
+const GROW_AT = 0.6
 
 export function HabitBoard({
   items,
@@ -37,18 +49,23 @@ export function HabitBoard({
   categories,
   today,
   weekStart,
+  cuesOn,
 }: {
   items: HabitCardData[]
   archived: Habit[]
   categories: Category[]
   today: string
   weekStart: number
+  /** When–then plans switched on. */
+  cuesOn: boolean
 }) {
+  const due = items.filter((i) => i.dueToday)
   const [dialog, setDialog] = useState<HabitDialogState>(null)
   const { pending, run } = useAction()
 
   return (
     <>
+      <CelebrateWhen done={due.length > 0 && due.every((i) => i.todayCount >= i.habit.targetPerDay)} message="Every habit done today. Nicely kept." />
       <div className="mb-4 flex justify-end">
         <Button onClick={() => setDialog({})}>
           <Plus />
@@ -109,7 +126,7 @@ export function HabitBoard({
         </div>
       )}
 
-      <HabitDialog state={dialog} onClose={() => setDialog(null)} categories={categories} weekStart={weekStart} />
+      <HabitDialog state={dialog} onClose={() => setDialog(null)} categories={categories} weekStart={weekStart} habits={items.map((i) => i.habit)} cuesOn={cuesOn} />
     </>
   )
 }
@@ -131,6 +148,21 @@ function HabitCard({ item, today, onEdit, handle, first, last, onMove }: CardPro
               {describeDays(habit.daysOfWeek)}
               {habit.targetPerDay > 1 && ` · ${habit.targetPerDay}${habit.unit ? ` ${habit.unit}` : "×"} a day`}
             </p>
+            {(item.anchorName || habit.cue) && (
+              <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                <Link2 className="size-3 shrink-0" />
+                <span className="truncate">
+                  After {item.anchorName ?? `I ${habit.cue}`}
+                  {habit.cueTime && ` · around ${habit.cueTime.slice(0, 5)}`}
+                </span>
+              </p>
+            )}
+            {habit.tinyVersion && (
+              <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+                <Sprout className="size-3" />
+                Tiny: {habit.tinyVersion}
+              </p>
+            )}
           </div>
           <HabitCheck habit={habit} date={today} count={item.todayCount} />
           <DropdownMenu>
@@ -159,7 +191,14 @@ function HabitCard({ item, today, onEdit, handle, first, last, onMove }: CardPro
           </DropdownMenu>
         </div>
 
-        <div className="flex gap-4 text-sm">
+        {item.strength && <StrengthMeter name={habit.name} strength={item.strength} color={habit.color} />}
+        {item.strength && habit.tinyVersion && item.strength.value >= GROW_AT && (
+          <button type="button" onClick={onEdit} className="justify-self-start text-left text-xs text-primary underline-offset-2 hover:underline">
+            Getting easier. Ready to grow it beyond “{habit.tinyVersion}”? (Keeping it tiny is fine too.)
+          </button>
+        )}
+
+        <div className={cn("flex gap-4", item.strength ? "text-xs text-muted-foreground" : "text-sm")}>
           <span className="inline-flex items-center gap-1.5" title="Current streak">
             <Flame className={cn("size-4", item.current > 0 ? "text-orange-500" : "text-muted-foreground")} />
             <span className="font-semibold tabular-nums">{item.current}</span>

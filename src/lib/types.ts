@@ -81,9 +81,18 @@ export type Habit = {
   unit: string | null
   archived: boolean
   createdAt: Date
+  /** When–then cue in your words: "I pour my morning coffee". */
+  cue: string | null
+  /** Optional time for the cue, "HH:MM:SS". */
+  cueTime: string | null
+  /** Habit stacking: done right after this habit. */
+  anchorHabitId: string | null
+  /** The smallest version you'd still do on a bad day. */
+  tinyVersion: string | null
 }
 
-export type HabitLog = { habitId: string; date: string; count: number }
+/** A day's count for a habit. `excused` marks a rest day that never counts against it. */
+export type HabitLog = { habitId: string; date: string; count: number; excused: boolean }
 
 export type RoutineItem = {
   id: string

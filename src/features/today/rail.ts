@@ -40,7 +40,8 @@ export async function loadRail(): Promise<RailData> {
     enabled,
     categories,
     blocks,
-    habits: habits.filter((h) => isScheduled(h.daysOfWeek, today)),
+    // Rest days: not expected today.
+    habits: habits.filter((h) => isScheduled(h.daysOfWeek, today) && !logs.some((l) => l.habitId === h.id && l.excused)),
     counts: Object.fromEntries(logs.map((l) => [l.habitId, l.count])),
     focusMinutes: { focus: settings.focusMinutes, short: settings.shortBreak, long: settings.longBreak },
   }
