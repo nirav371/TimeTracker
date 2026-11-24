@@ -125,6 +125,8 @@ export type FocusSession = {
   plannedMinutes: number
   kind: FocusKind
   completed: boolean
+  /** How focused it felt: 1 scattered, 2 okay, 3 deep. Null until rated. */
+  quality?: number | null
 }
 
 export type ReviewPeriod = "day" | "week"

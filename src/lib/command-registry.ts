@@ -6,6 +6,7 @@ import { CAPTURE_COMMANDS } from "@/features/captures/commands"
 import { TOP3_COMMANDS } from "@/features/top3/commands"
 import { TIMELOG_COMMANDS } from "@/features/timelog/commands"
 import { REFLECTION_COMMANDS } from "@/features/reflections/commands"
+import { CHECKIN_COMMANDS } from "@/features/checkins/commands"
 import { HABIT_COMMANDS } from "@/features/habits/commands"
 import { PLANNER_COMMANDS } from "@/features/planner/commands"
 import { REVIEW_COMMANDS } from "@/features/review/commands"
@@ -30,6 +31,7 @@ export const COMMANDS: readonly Command[] = [
   ...TOP3_COMMANDS,
   ...TIMELOG_COMMANDS,
   ...REFLECTION_COMMANDS,
+  ...CHECKIN_COMMANDS,
 ] as readonly Command[]
 
 export function getCommand(name: string): Command | undefined {

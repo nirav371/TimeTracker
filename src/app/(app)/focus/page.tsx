@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import { photoForMoment, photoUrl } from "@/content/photos"
 import { getLayout } from "@/features/settings/appearance"
-import { getEnabledFeatures } from "@/features/settings/queries"
 import { categoryMap, CategoryDot, PageHeader } from "@/components/shared"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { FocusTimerLoader } from "@/features/focus/components/focus-timer-loader"
 import { listFocusSessions } from "@/features/focus/queries"
-import { getSettings, listCategories, requireFeature } from "@/features/settings/queries"
+import { getEnabledFeatures, getSettings, listCategories, requireFeature } from "@/features/settings/queries"
+import { DeepWorkMeter } from "@/features/focus/components/deep-work-meter"
 import { listOpenTasks } from "@/features/tasks/queries"
 import { formatDuration, formatTime, minutesBetween, minutesOfDay, rangeBounds, today } from "@/lib/time"
 import { PageQuote } from "@/components/quotes/page-quote"
@@ -21,7 +21,9 @@ export default async function FocusPage() {
   const tz = settings.timezone
   const day = today(tz)
   const { start, end } = rangeBounds(day, day, tz)
-  const [tasks, categories, sessions] = await Promise.all([listOpenTasks(), listCategories(), listFocusSessions(start, end)])
+  const [tasks, categories, sessions, enabled] = await Promise.all([listOpenTasks(), listCategories(), listFocusSessions(start, end), getEnabledFeatures()])
+  const breaksOn = enabled.includes("rest-breaks")
+  const deepOn = enabled.includes("deep-work")
   const cats = categoryMap(categories)
   const taskTitles = new Map(tasks.map((t) => [t.id, t.title]))
   const focusSessions = sessions.filter((s) => s.kind === "focus")
@@ -30,7 +32,7 @@ export default async function FocusPage() {
 
   // The phone gets a full-screen timer over today's nature photo: one thing on screen, nothing else.
   if ((await getLayout()) === "phone") {
-    const photo = (await getEnabledFeatures()).includes("photos") ? photoForMoment(day, minutesOfDay(new Date(), tz)) : null
+    const photo = enabled.includes("photos") ? photoForMoment(day, minutesOfDay(new Date(), tz)) : null
     return (
       <>
         <section aria-labelledby="focus-h" className="relative isolate -mx-4 -mt-4 flex min-h-[78dvh] flex-col justify-center gap-4 overflow-hidden px-4 py-6">
@@ -44,7 +46,7 @@ export default async function FocusPage() {
             Focus
           </h1>
           <div className="glass-surface mx-auto w-full max-w-md rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-            <FocusTimerLoader durations={durations} tasks={tasks} categories={categories} />
+            <FocusTimerLoader durations={durations} tasks={tasks} categories={categories} breaksOn={breaksOn} />
           </div>
           <p className={photo ? "text-center text-xs text-white/85 drop-shadow" : "text-center text-xs text-muted-foreground"}>
             {focusSessions.length} {focusSessions.length === 1 ? "session" : "sessions"} · {formatDuration(totalMinutes)} focused today
@@ -58,6 +60,11 @@ export default async function FocusPage() {
             )}
           </p>
         </section>
+        {deepOn && (
+          <div className="mt-4">
+            <DeepWorkMeter minutes={totalMinutes} />
+          </div>
+        )}
         <PageQuote context="focus" />
       </>
     )
@@ -69,9 +76,11 @@ export default async function FocusPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardContent className="py-4">
-            <FocusTimerLoader durations={durations} tasks={tasks} categories={categories} />
+            <FocusTimerLoader durations={durations} tasks={tasks} categories={categories} breaksOn={breaksOn} />
           </CardContent>
         </Card>
+        <div className="grid content-start gap-6">
+        {deepOn && <DeepWorkMeter minutes={totalMinutes} />}
         <Card>
           <CardHeader>
             <CardTitle>Today</CardTitle>
@@ -104,6 +113,7 @@ export default async function FocusPage() {
             )}
           </CardContent>
         </Card>
+        </div>
       </div>
       <PageQuote context="focus" />
     </>

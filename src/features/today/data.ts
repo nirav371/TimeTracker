@@ -13,6 +13,9 @@ import { appliedRoutineIds, listRoutines, playedRoutineIds } from "@/features/ro
 import { dayPart, type DayPart } from "@/lib/routine-player"
 import { getReflection, type GoodThings, type Shutdown } from "@/features/reflections/queries"
 import { freshStart } from "@/lib/reflection"
+import { listCheckins } from "@/features/checkins/queries"
+import { plainRows } from "@/lib/db"
+import type { CheckIn } from "@/lib/wellbeing"
 import { getEnabledFeatures, getSettings, listCategories, type AppSettings } from "@/features/settings/queries"
 import { listDoneTasks, listOpenTasks, listUnscheduledTaskIds } from "@/features/tasks/queries"
 import { listTop3 } from "@/features/top3/queries"
@@ -66,6 +69,8 @@ export type TodayData = {
   /** Today's Top 3, and yesterday's unfinished ones to carry over. */
   top3: Task[]
   top3CarryOver: Task[]
+  /** Today's latest check-in (while Check-in is on). */
+  lastCheckin: CheckIn | null
   /** Tonight's shutdown, once the day is closed, and today's three good things. */
   shutdown: Shutdown | null
   goodThings: GoodThings | null
@@ -119,9 +124,10 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     logging && shows("timelog") ? recentActivities(4) : Promise.resolve([]),
   ])
   const played = playing ? await playedRoutineIds(start, end) : new Set<string>()
-  const [shutdown, goodThings] = await Promise.all([
+  const [shutdown, goodThings, checkins] = await Promise.all([
     has("shutdown") ? getReflection("shutdown", today) : Promise.resolve(null),
     has("gratitude") ? getReflection("gratitude", today) : Promise.resolve(null),
+    has("checkin") && shows("checkin") ? listCheckins(start, end) : Promise.resolve([]),
   ])
 
   const gaps = logging ? findGaps(dayWindow(today, tz, settings, now), coveredIntervals({ blocks, focus, entries, now })) : []
@@ -197,7 +203,8 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     untrackedMinutes: logging ? untrackedMinutes(gaps) : undefined,
   })
 
-  return {
+  // Plain arrays only: this object is spread into every widget (see plainRows).
+  return plainRows({
     settings,
     tz,
     now,
@@ -229,9 +236,10 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     strengths,
     shutdown,
     goodThings,
+    lastCheckin: checkins.at(-1) ?? null,
     part: dayPart(minutesOfDay(now, tz)),
     routineNow: playing ? pickRoutine(routines, today, minutesOfDay(now, tz), played) : null,
-  }
+  })
 }
 
 /**

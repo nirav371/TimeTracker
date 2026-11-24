@@ -1,8 +1,9 @@
 "use client"
 
+import Link from "next/link"
 import { useWakeLock } from "@/hooks/use-wake-lock"
 import { useEffect, useState } from "react"
-import { Pause, Play, RotateCcw, SkipForward, Square } from "lucide-react"
+import { Pause, Play, RotateCcw, SkipForward, Square, Wind } from "lucide-react"
 import { useHaptics } from "@/components/layout/layout-context"
 import { CategorySelect, Field } from "@/components/shared"
 import { Button } from "@/components/ui/button"
@@ -10,7 +11,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { useAction } from "@/hooks/use-action"
 import { cn } from "@/lib/utils"
 import type { Category, Task } from "@/lib/types"
-import { saveFocusSession } from "../actions"
+import { rateFocusSession, saveFocusSession } from "../actions"
 import {
   durationMs,
   finish,
@@ -80,10 +81,24 @@ function notify(title: string, body: string) {
 }
 
 
-type Props = { durations: Durations; tasks: Task[]; categories: Category[] }
+type Props = {
+  durations: Durations
+  tasks: Task[]
+  categories: Category[]
+  /** Restful breaks on: offer a breathing break between sessions. */
+  breaksOn?: boolean
+}
 
-export default function FocusTimer({ durations, tasks, categories }: Props) {
+const QUALITY = [
+  { value: 1, label: "Scattered" },
+  { value: 2, label: "Okay" },
+  { value: 3, label: "Deep" },
+] as const
+
+export default function FocusTimer({ durations, tasks, categories, breaksOn = false }: Props) {
   const [timer, setTimer] = useState<TimerState>(load)
+  // The session just saved, waiting for "how focused was it?" (feeds your best hours).
+  const [toRate, setToRate] = useState<{ id: string; rated: boolean } | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const { run } = useAction()
   const buzz = useHaptics()
@@ -123,17 +138,21 @@ export default function FocusTimer({ durations, tasks, categories }: Props) {
     const { next, session } = finish(state, durations, at, completed)
     setTimer(next)
     if (session) {
-      run(() =>
-        saveFocusSession({
+      let saved: string | null = null
+      run(async () => {
+        const result = await saveFocusSession({
           ...session,
           startedAt: session.startedAt.toISOString(),
           endedAt: session.endedAt.toISOString(),
           taskId: state.taskId,
           categoryId: state.categoryId,
           kind: "focus",
-        }),
-        completed ? "Focus session saved" : "Partial session saved",
-      )
+        })
+        if (result.ok) saved = result.data as string
+        return result
+      }, completed ? "Focus session saved" : "Partial session saved").then((ok) => {
+        if (ok && saved) setToRate({ id: saved, rated: false })
+      })
     }
     if (completed) {
       chime()
@@ -142,7 +161,14 @@ export default function FocusTimer({ durations, tasks, categories }: Props) {
     }
   }
 
+  function rate(quality: 1 | 2 | 3) {
+    if (!toRate) return
+    setToRate({ ...toRate, rated: true })
+    run(() => rateFocusSession(toRate.id, quality))
+  }
+
   function onStart() {
+    setToRate(null)
     if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission()
     const t = Date.now()
     setNow(t)
@@ -156,6 +182,30 @@ export default function FocusTimer({ durations, tasks, categories }: Props) {
 
   return (
     <div className="grid gap-6">
+      {toRate && (
+        <div className="mx-auto grid w-full max-w-sm gap-2 rounded-xl bg-primary/8 p-3 text-center ring-1 ring-primary/20" aria-live="polite">
+          {toRate.rated ? (
+            <p className="text-sm">Thanks. That goes into your best hours.</p>
+          ) : (
+            <>
+              <p className="text-sm font-medium">How focused was it?</p>
+              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="How focused was it?">
+                {QUALITY.map((q) => (
+                  <Button key={q.value} variant="outline" className="h-11" onClick={() => rate(q.value)}>
+                    {q.label}
+                  </Button>
+                ))}
+              </div>
+            </>
+          )}
+          {breaksOn && (
+            <Button variant="ghost" size="sm" className="justify-self-center" nativeButton={false} render={<Link href="/break?from=/focus" />}>
+              <Wind />
+              Take a breathing break
+            </Button>
+          )}
+        </div>
+      )}
       <div className="mx-auto grid w-full max-w-sm grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-label="Timer mode">
         {MODES.map((m) => (
           <button

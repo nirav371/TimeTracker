@@ -21,6 +21,7 @@ import { Top3Card } from "@/features/top3/components/top3-card"
 import { TimerCard } from "@/features/timelog/components/timer-card"
 import { CelebrateWhen } from "@/components/celebration"
 import { StrengthMeter } from "@/features/habits/components/strength-meter"
+import { CheckinCard } from "@/features/checkins/components/checkin-card"
 import { DayRibbon } from "./components/day-ribbon"
 import { HabitTiles } from "./components/habit-tiles"
 import { NowCard } from "./components/now-card"
@@ -469,6 +470,20 @@ function EveningWidget({ shutdown, goodThings, tz, enabled }: TodayData) {
   )
 }
 
+function CheckinWidget({ lastCheckin, tz, enabled }: TodayData) {
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>How are you right now?</CardTitle>
+        <WhyThisWorks ids={["lieberman-2007-affect-labeling"]} label="Why words" />
+      </CardHeader>
+      <CardContent>
+        <CheckinCard latest={lastCheckin} tz={tz} breaksOn={enabled.includes("rest-breaks")} />
+      </CardContent>
+    </Card>
+  )
+}
+
 export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> = {
   moment: MomentWidget,
   ribbon: RibbonWidget,
@@ -478,6 +493,7 @@ export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> 
   stats: StatsWidget,
   now: NowWidget,
   routine: RoutineWidget,
+  checkin: CheckinWidget,
   focus: FocusWidget,
   timelog: TimelogWidget,
   schedule: ScheduleWidget,

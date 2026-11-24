@@ -9,6 +9,11 @@ import { DailyMeasureChart, DailyTimeChart } from "@/features/insights/component
 import { loadInsights } from "@/features/insights/queries"
 import { getEnabledFeatures, getSettings, requireFeature } from "@/features/settings/queries"
 import { formatMoney, workMinutes, workValue } from "@/lib/money"
+import { BestHoursCard } from "@/features/insights/components/best-hours-card"
+import { listFocusSamples } from "@/features/focus/queries"
+import { listCheckins } from "@/features/checkins/queries"
+import { bestHours } from "@/lib/wellbeing"
+import { rangeBounds } from "@/lib/time"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { addDays, daysBetween, endOfMonth, formatDateLabel, formatDuration, isIsoDate, startOfMonth, startOfWeek, today as todayIn } from "@/lib/time"
@@ -51,6 +56,14 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
   }
 
   const r = await loadInsights(from, to)
+  // Your best hours always look back 30 days, whatever range is shown.
+  const best = enabled.includes("best-hours")
+    ? await (async () => {
+        const { start, end } = rangeBounds(addDays(today, -29), today, settings.timezone)
+        const [samples, checkins] = await Promise.all([listFocusSamples(start, end), enabled.includes("checkin") ? listCheckins(start, end) : Promise.resolve([])])
+        return bestHours(samples, checkins, settings.timezone, settings.dayStartHour, settings.dayEndHour)
+      })()
+    : null
   const work = money ? workMinutes(r.byCategory, r.categories) : 0
 
   // Stacked chart series: categories with tracked time, folded to "Other" past the cap.
@@ -125,6 +138,12 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
             )}
           </CardContent>
         </Card>
+      )}
+
+      {best && (
+        <div className="mb-6">
+          <BestHoursCard data={best} />
+        </div>
       )}
 
       <div className="grid gap-6 xl:grid-cols-2">

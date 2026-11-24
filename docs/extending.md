@@ -110,6 +110,13 @@ The routine player's rules are pure ([`src/lib/routine-player.ts`](../src/lib/ro
 - Let a task go with `tasks.letGo` (it keeps the task; `listOpenTasks` already leaves it out). Bring it back with `letGo: false`.
 - A new widget for an adaptive Today needs its parts of the day in `WIDGET_PARTS` ([`src/lib/widgets.ts`](../src/lib/widgets.ts)); the tests fail until it has one.
 
+## Focus quality, check-ins and best hours
+
+- Rate a saved focus session with the `focus.rateSession` command (`quality` 1–3: Scattered, Okay, Deep). `focus.saveSession` returns the new session's id.
+- Check-ins: `checkins.add` (a feeling from `FEELING_IDS`, returns the id) and `checkins.setEnergy` (1–3); read them with `listCheckins(start, end)`. `wantsABreak(feeling)` says when to offer the breathing break ([`src/lib/wellbeing.ts`](../src/lib/wellbeing.ts)).
+- `bestHours(samples, checkins, tz, fromHour, toHour)` returns minutes, a focus-weighted score and average energy for each hour, and the best two-hour window once there are `BEST_HOURS_MIN_SESSIONS` sessions. Load samples with `listFocusSamples(start, end)`.
+- Link to the break with `/break?from=<path>`, so leaving it returns there.
+
 ## Count tracked time
 
 Tracked time has three sources: planned blocks marked done, focus sessions, and time-log entries ([`src/lib/insights.ts`](../src/lib/insights.ts), [`src/lib/timelog.ts`](../src/lib/timelog.ts)).
@@ -129,7 +136,7 @@ Add it to `useShortcuts` and the `SHORTCUTS` list in [`src/components/layout/sho
 1. **Register it** in `WIDGETS` in [`src/lib/widgets.ts`](../src/lib/widgets.ts): `id`, `label`, `description`, the `feature` it belongs to, and `size` (`full` or `half`).
    - `devices: ["desktop"]` (or `["phone"]`) limits it to one design, like the Day at a glance ribbon. On the phone the default order comes from `PHONE_ORDER`.
    - A renderer can branch on `data.layout` for a phone version, like the Now card and habit tiles.
-2. **Render it** by adding a component to `WIDGET_RENDERERS` in [`src/features/today/widgets.tsx`](../src/features/today/widgets.tsx). It receives the shared `TodayData`. Add any new data to [`src/features/today/data.ts`](../src/features/today/data.ts), and load it only when the widget is visible.
+2. **Render it** by adding a component to `WIDGET_RENDERERS` in [`src/features/today/widgets.tsx`](../src/features/today/widgets.tsx). It receives the shared `TodayData`. Add any new data to [`src/features/today/data.ts`](../src/features/today/data.ts), and load it only when the widget is visible. Keep it inside the `plainRows(...)` return: that object is spread into every widget, and raw postgres.js results (an Array subclass carrying query metadata) once ran the dev server out of memory there.
 
 The new widget appears for everyone automatically, at its place in the registry, even on a Today someone has already arranged. In **Customize** (on Today, or "Customize dashboard" in the ⌘K palette) it can be dragged, made half or full width on desktop, or hidden; it disappears while its feature is off. A half-width widget left alone in a row stretches to full width.
 

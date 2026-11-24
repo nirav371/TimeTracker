@@ -38,3 +38,19 @@ export async function readSql(): Promise<postgres.Sql> {
   await connection()
   return getSql()
 }
+
+/**
+ * A copy of query data with postgres.js `Result` arrays turned into plain
+ * arrays (and plain objects copied), ready to pass as props. A Result is an
+ * Array subclass that also carries its statement and columns; in development
+ * React serializes props for its dev tools, and Today spreads its data into
+ * every widget, so that extra baggage once ran the dev server out of memory.
+ * Maps, Sets and Dates are kept as they are.
+ */
+export function plainRows<T>(value: T): T {
+  if (Array.isArray(value)) return Array.from(value, (v) => plainRows(v)) as T
+  if (value !== null && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plainRows(v)])) as T
+  }
+  return value
+}
