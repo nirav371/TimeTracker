@@ -3,7 +3,8 @@ import { z } from "zod"
 import { getSql } from "@/lib/db"
 import { UserError } from "@/lib/action"
 import { defineCommand } from "@/lib/commands"
-import { clock, daysOfWeek, id, isoDate, optionalId, orderedIds, title } from "@/lib/schemas"
+import { clock, daysOfWeek, id, instant, isoDate, optionalId, orderedIds, title } from "@/lib/schemas"
+import { resolveFeatures } from "@/lib/features"
 import { parseClock, rangeBounds } from "@/lib/time"
 import { routineSchedule } from "./schedule"
 
@@ -13,6 +14,8 @@ export const stepFields = z.object({
   durationMin: z.number().int().min(1).max(24 * 60),
   gapBeforeMin: z.number().int().min(0).max(24 * 60).default(0),
   categoryId: optionalId,
+  /** A habit to tick off when this step is done in the player. */
+  habitId: optionalId,
 })
 
 export type RoutineInput = z.input<typeof routineFields>
@@ -71,8 +74,8 @@ export const addRoutineStep = defineCommand({
   input: stepFields.extend({ routineId: id }),
   run: async (i) => {
     await getSql()`
-      insert into routine_items (routine_id, title, duration_min, gap_before_min, category_id, sort_order)
-      values (${i.routineId}, ${i.title}, ${i.durationMin}, ${i.gapBeforeMin}, ${i.categoryId},
+      insert into routine_items (routine_id, title, duration_min, gap_before_min, category_id, habit_id, sort_order)
+      values (${i.routineId}, ${i.title}, ${i.durationMin}, ${i.gapBeforeMin}, ${i.categoryId}, ${i.habitId},
               (select coalesce(max(sort_order), 0) + 1 from routine_items where routine_id = ${i.routineId}))`
     return null
   },
@@ -81,14 +84,14 @@ export const addRoutineStep = defineCommand({
 export const updateRoutineStep = defineCommand({
   name: "routines.updateStep",
   title: "Edit a routine step",
-  description: "Replaces a step's title, duration, gap and category.",
+  description: "Replaces a step's title, duration, gap, category and the habit it ticks off (or null).",
   feature: "routines",
   kind: "write",
   input: stepFields.extend({ id }),
   run: async (i) => {
     await getSql()`
       update routine_items set title = ${i.title}, duration_min = ${i.durationMin},
-        gap_before_min = ${i.gapBeforeMin}, category_id = ${i.categoryId}
+        gap_before_min = ${i.gapBeforeMin}, category_id = ${i.categoryId}, habit_id = ${i.habitId}
       where id = ${i.id}`
     return null
   },
@@ -179,4 +182,46 @@ export const applyRoutine = defineCommand({
   },
 })
 
-export const ROUTINE_COMMANDS = [createRoutine, updateRoutine, deleteRoutine, addRoutineStep, updateRoutineStep, deleteRoutineStep, moveRoutineStep, reorderRoutineSteps, applyRoutine]
+export const logRoutineRun = defineCommand({
+  name: "routines.logRun",
+  title: "Log a routine run",
+  description:
+    "Records playing a routine: when it started and ended (instants), how many steps were done and skipped, and whether it was finished. With the time log on, the run also counts as tracked time.",
+  feature: "routine-player",
+  kind: "write",
+  input: z
+    .object({
+      routineId: id,
+      startedAt: instant,
+      endedAt: instant,
+      stepsDone: z.number().int().min(0).max(500),
+      stepsSkipped: z.number().int().min(0).max(500),
+      completed: z.boolean(),
+    })
+    .refine((r) => r.endedAt >= r.startedAt, { message: "A run ends after it starts." })
+    .refine((r) => r.endedAt.getTime() - r.startedAt.getTime() <= 12 * 60 * 60_000, { message: "A run can be at most 12 hours." }),
+  run: async (r) => {
+    const sql = getSql()
+    const [routine] = await sql<{ name: string; categoryId: string | null }[]>`
+      select r.name,
+             (select category_id from routine_items where routine_id = r.id and category_id is not null order by sort_order limit 1) as category_id
+      from routines r where r.id = ${r.routineId}`
+    if (!routine) throw new UserError("That routine no longer exists.")
+    const [{ features }] = await sql<{ features: Record<string, boolean> }[]>`select features from settings where id = 1`
+    await sql.begin(async (tx) => {
+      await tx`
+        insert into routine_runs (routine_id, routine_name, started_at, ended_at, steps_done, steps_skipped, completed)
+        values (${r.routineId}, ${routine.name}, ${r.startedAt}, ${r.endedAt}, ${r.stepsDone}, ${r.stepsSkipped}, ${r.completed})`
+      // The run is real time spent: log it (a minute or more, while the time log is on).
+      const logging = resolveFeatures(features).includes("timelog")
+      if (logging && r.endedAt.getTime() - r.startedAt.getTime() >= 60_000) {
+        await tx`
+          insert into time_entries (title, category_id, started_at, ended_at, source)
+          values (${routine.name}, ${routine.categoryId}, ${r.startedAt}, ${r.endedAt}, 'routine')`
+      }
+    })
+    return null
+  },
+})
+
+export const ROUTINE_COMMANDS = [createRoutine, updateRoutine, deleteRoutine, addRoutineStep, updateRoutineStep, deleteRoutineStep, moveRoutineStep, reorderRoutineSteps, applyRoutine, logRoutineRun]

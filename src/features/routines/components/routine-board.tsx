@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowDown, ArrowUp, CalendarPlus, Pencil, Plus, Repeat, Trash2 } from "lucide-react"
+import Link from "next/link"
+import { ArrowDown, ArrowUp, CalendarPlus, Pencil, Play, Plus, Repeat, Trash2 } from "lucide-react"
 import { moveBy, SortableList } from "@/components/dnd/sortable-list"
 import { categoryMap, CategoryDot, CategorySelect, EmptyState, Field } from "@/components/shared"
 import { DayPicker } from "@/components/day-picker"
@@ -9,9 +10,10 @@ import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { useAction } from "@/hooks/use-action"
 import { describeDays, formatClock, formatDuration, parseClock } from "@/lib/time"
-import type { Category, Routine, RoutineItem } from "@/lib/types"
+import type { Category, Habit, Routine, RoutineItem } from "@/lib/types"
 import {
   addRoutineItem,
   applyRoutine,
@@ -23,9 +25,19 @@ import {
   updateRoutineItem,
 } from "../actions"
 
-type Props = { routines: Routine[]; categories: Category[]; today: string; weekStart: number }
+type Props = {
+  routines: Routine[]
+  categories: Category[]
+  today: string
+  weekStart: number
+  /** Habits a step can tick off. */
+  habits: Habit[]
+  /** Play a routine switched on. */
+  canPlay: boolean
+}
 
-export function RoutineBoard({ routines, categories, today, weekStart }: Props) {
+export function RoutineBoard({ routines, categories, today, weekStart, habits, canPlay }: Props) {
+  const habitNames = new Map(habits.map((h) => [h.id, h.name]))
   const [routineDialog, setRoutineDialog] = useState<{ routine?: Routine } | null>(null)
   const [itemDialog, setItemDialog] = useState<{ routineId: string; item?: RoutineItem } | null>(null)
   const [applyDialog, setApplyDialog] = useState<Routine | null>(null)
@@ -98,7 +110,10 @@ export function RoutineBoard({ routines, categories, today, weekStart }: Props) 
                           {handle}
                           <span className="w-11 shrink-0 text-xs text-muted-foreground tabular-nums">{formatClock(starts.get(item.id) ?? 0)}</span>
                           <CategoryDot color={cat?.color ?? "#94a3b8"} />
-                          <span className="min-w-0 flex-1 truncate text-sm">{item.title}</span>
+                          <span className="min-w-0 flex-1 truncate text-sm">
+                            {item.title}
+                            {item.habitId && habitNames.has(item.habitId) && <span className="ml-1.5 text-xs text-primary">✓ {habitNames.get(item.habitId)}</span>}
+                          </span>
                           <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(item.durationMin)}</span>
                           <div className="flex opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                             <Button variant="ghost" size="icon-xs" aria-label={`Move ${item.title} up`} disabled={i === 0 || pending} onClick={() => run(() => reorderRoutineItems(routine.id, moveBy(ids, item.id, -1)))}>
@@ -120,11 +135,17 @@ export function RoutineBoard({ routines, categories, today, weekStart }: Props) 
                   />
                   )}
                   <div className="flex flex-wrap gap-2">
+                    {canPlay && routine.items.length > 0 && (
+                      <Button size="sm" nativeButton={false} render={<Link href={`/routines/${routine.id}/play`} />}>
+                        <Play className="fill-current" />
+                        Play
+                      </Button>
+                    )}
                     <Button variant="outline" size="sm" onClick={() => setItemDialog({ routineId: routine.id })}>
                       <Plus />
                       Add step
                     </Button>
-                    <Button size="sm" disabled={routine.items.length === 0} onClick={() => setApplyDialog(routine)}>
+                    <Button variant={canPlay ? "outline" : "default"} size="sm" disabled={routine.items.length === 0} onClick={() => setApplyDialog(routine)}>
                       <CalendarPlus />
                       Apply to a day
                     </Button>
@@ -142,7 +163,7 @@ export function RoutineBoard({ routines, categories, today, weekStart }: Props) 
         )}
       </Dialog>
       <Dialog open={itemDialog !== null} onOpenChange={(o) => !o && setItemDialog(null)}>
-        {itemDialog && <ItemForm key={itemDialog.item?.id ?? "new"} {...itemDialog} categories={categories} onDone={() => setItemDialog(null)} />}
+        {itemDialog && <ItemForm key={itemDialog.item?.id ?? "new"} {...itemDialog} categories={categories} habits={habits} onDone={() => setItemDialog(null)} />}
       </Dialog>
       <Dialog open={applyDialog !== null} onOpenChange={(o) => !o && setApplyDialog(null)}>
         {applyDialog && <ApplyForm key={applyDialog.id} routine={applyDialog} today={today} onDone={() => setApplyDialog(null)} />}
@@ -194,12 +215,13 @@ function RoutineForm({ routine, weekStart, onDone }: { routine?: Routine; weekSt
   )
 }
 
-function ItemForm({ routineId, item, categories, onDone }: { routineId: string; item?: RoutineItem; categories: Category[]; onDone: () => void }) {
+function ItemForm({ routineId, item, categories, habits, onDone }: { routineId: string; item?: RoutineItem; categories: Category[]; habits: Habit[]; onDone: () => void }) {
   const [form, setForm] = useState({
     title: item?.title ?? "",
     duration: String(item?.durationMin ?? 15),
     gap: String(item?.gapBeforeMin ?? 0),
     categoryId: item?.categoryId ?? null,
+    habitId: item?.habitId ?? "",
   })
   const { pending, run } = useAction()
   return (
@@ -212,7 +234,7 @@ function ItemForm({ routineId, item, categories, onDone }: { routineId: string; 
         className="grid gap-4"
         onSubmit={async (e) => {
           e.preventDefault()
-          const payload = { title: form.title, durationMin: Number(form.duration), gapBeforeMin: Number(form.gap) || 0, categoryId: form.categoryId }
+          const payload = { title: form.title, durationMin: Number(form.duration), gapBeforeMin: Number(form.gap) || 0, categoryId: form.categoryId, habitId: form.habitId || null }
           const ok = await run(() => (item ? updateRoutineItem(item.id, payload) : addRoutineItem(routineId, payload)))
           if (ok) onDone()
         }}
@@ -231,6 +253,18 @@ function ItemForm({ routineId, item, categories, onDone }: { routineId: string; 
         <Field label="Category" htmlFor="item-cat">
           <CategorySelect id="item-cat" categories={categories} value={form.categoryId} onChange={(categoryId) => setForm({ ...form, categoryId })} />
         </Field>
+        {habits.length > 0 && (
+          <Field label="Ticks off a habit" htmlFor="item-habit" hint="When you play the routine, finishing this step checks the habit off.">
+            <NativeSelect id="item-habit" className="w-full" value={form.habitId} onChange={(e) => setForm({ ...form, habitId: e.target.value })}>
+              <NativeSelectOption value="">None</NativeSelectOption>
+              {habits.map((h) => (
+                <NativeSelectOption key={h.id} value={h.id}>
+                  {h.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
       </form>
       <DialogFooter>
         <Button variant="outline" onClick={onDone}>

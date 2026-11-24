@@ -25,7 +25,7 @@ type Props = {
   suggestions: string[]
 }
 
-const SOURCE_LABEL: Record<TimeEntry["source"], string | null> = { timer: null, manual: "Added", gap: "Filled in" }
+const SOURCE_LABEL: Record<TimeEntry["source"], string | null> = { timer: null, manual: "Added", gap: "Filled in", routine: "Routine" }
 
 /**
  * One day of the time log: your entries (tap to edit), the planned blocks you

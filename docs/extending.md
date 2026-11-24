@@ -100,6 +100,10 @@ Importance and urgency come from data tasks already have ([`src/lib/priorities.t
 - Rest days: the `habits.setRestDay` command. Logging a count on a rest day makes it a normal day again.
 - Celebrate a finish with `<CelebrateWhen done={…} message="…" />` from [`src/components/celebration.tsx`](../src/components/celebration.tsx). It fires only when `done` turns true while you're there, never on page load, and respects the Celebrations switch and Reduce motion.
 
+## Play something step by step
+
+The routine player's rules are pure ([`src/lib/routine-player.ts`](../src/lib/routine-player.ts)): `begin`, `tick`, `pause`, `resume`, `finishStep`, `skip`, `back`, all given "now" in ms. Reuse them for any timed sequence. Sounds come from `AmbientSound` in [`src/lib/ambient-sound.ts`](../src/lib/ambient-sound.ts): call `unlock()` from a tap first, then `play("water" | "birds" | "wind")` and `chime()`; `speak(text)` reads aloud. Keep the screen on with `useWakeLock(active)`. Log a finished run with the `routines.logRun` command.
+
 ## Count tracked time
 
 Tracked time has three sources: planned blocks marked done, focus sessions, and time-log entries ([`src/lib/insights.ts`](../src/lib/insights.ts), [`src/lib/timelog.ts`](../src/lib/timelog.ts)).

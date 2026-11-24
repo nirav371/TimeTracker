@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, Check, CircleCheck, Coffee, Compass, PartyPopper, Sparkles, Timer, Trophy } from "lucide-react"
+import { ArrowRight, Check, CircleCheck, Coffee, Compass, PartyPopper, Play, Sparkles, Timer, Trophy } from "lucide-react"
 import { QuoteRotator } from "@/components/quotes/quote-rotator"
 import { StatTile } from "@/components/shared"
 import { WhyThisWorks } from "@/components/science/why-this-works"
@@ -400,6 +400,43 @@ function HabitStrengthWidget({ strengths }: TodayData) {
   )
 }
 
+const PART_LABEL = { morning: "This morning", afternoon: "This afternoon", evening: "This evening" } as const
+
+function RoutineWidget({ routineNow }: TodayData) {
+  if (!routineNow) {
+    return (
+      <Card className="h-full">
+        <CardHeader>
+          <CardTitle>Routine now</CardTitle>
+          <CardDescription>Nothing left to play today. Routines show up here at their time.</CardDescription>
+          <LinkAction href="/routines">Routines</LinkAction>
+        </CardHeader>
+      </Card>
+    )
+  }
+  const { routine, part, later } = routineNow
+  const minutes = routine.items.reduce((s, i) => s + i.durationMin, 0)
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardDescription>{later ? `Later · ${routine.defaultStart.slice(0, 5)}` : PART_LABEL[part]}</CardDescription>
+        <CardTitle>{routine.name}</CardTitle>
+        <LinkAction href="/routines">Routines</LinkAction>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        <p className="text-sm text-muted-foreground">
+          {plural(routine.items.length, "step")} · {formatDuration(minutes)}: {routine.items.slice(0, 3).map((i) => i.title).join(", ")}
+          {routine.items.length > 3 ? "…" : ""}
+        </p>
+        <Button className="justify-self-start" nativeButton={false} render={<Link href={`/routines/${routine.id}/play?from=/today`} />}>
+          <Play className="fill-current" />
+          Play
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
 export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> = {
   moment: MomentWidget,
   ribbon: RibbonWidget,
@@ -408,6 +445,7 @@ export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> 
   guide: GuideWidget,
   stats: StatsWidget,
   now: NowWidget,
+  routine: RoutineWidget,
   focus: FocusWidget,
   timelog: TimelogWidget,
   schedule: ScheduleWidget,

@@ -27,7 +27,7 @@ export type Category = {
   archived: boolean
 }
 
-export type TimeEntrySource = "timer" | "manual" | "gap"
+export type TimeEntrySource = "timer" | "manual" | "gap" | "routine"
 
 /** Time that really happened. `endedAt` is null while the timer runs. */
 export type TimeEntry = {
@@ -102,6 +102,8 @@ export type RoutineItem = {
   durationMin: number
   categoryId: string | null
   sortOrder: number
+  /** A habit this step ticks off when it's done. */
+  habitId: string | null
 }
 
 export type Routine = {

@@ -42,3 +42,8 @@ export async function applyRoutine(routineId: string, date: string, start: strin
 export async function reorderRoutineItems(routineId: string, ids: string[]) {
   return runCommand(commands.reorderRoutineSteps, { routineId, ids })
 }
+
+/** Records a played routine (and, with the time log on, its time). */
+export async function logRoutineRun(input: { routineId: string; startedAt: string; endedAt: string; stepsDone: number; stepsSkipped: number; completed: boolean }) {
+  return runCommand(commands.logRoutineRun, input)
+}

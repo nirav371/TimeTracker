@@ -9,7 +9,8 @@ import { loadQuoteDeck } from "@/features/quotes/queries"
 import { inboxSummary, listCaptures, listOpenReminders } from "@/features/captures/queries"
 import type { Capture } from "@/lib/captures"
 import { getReview } from "@/features/review/queries"
-import { appliedRoutineIds, listRoutines } from "@/features/routines/queries"
+import { appliedRoutineIds, listRoutines, playedRoutineIds } from "@/features/routines/queries"
+import { dayPart, type DayPart } from "@/lib/routine-player"
 import { getEnabledFeatures, getSettings, listCategories, type AppSettings } from "@/features/settings/queries"
 import { listDoneTasks, listOpenTasks, listUnscheduledTaskIds } from "@/features/tasks/queries"
 import { listTop3 } from "@/features/top3/queries"
@@ -21,7 +22,7 @@ import { computeInsights, type Insights } from "@/lib/insights"
 import { isScheduled, habitSince } from "@/lib/streaks"
 import { habitStrength, type Strength } from "@/lib/habit-strength"
 import type { QuoteItem } from "@/lib/quotes"
-import { addDays, dateKey, minutesBetween, minutesOfDay, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
+import { addDays, dateKey, minutesBetween, minutesOfDay, parseClock, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
 import type { Category, FocusSession, Habit, Routine, Task, TimeBlock, TimeEntry } from "@/lib/types"
 import type { Layout } from "@/lib/layout"
 import { visibleWidgets, type PlacedWidget, type WidgetId } from "@/lib/widgets"
@@ -63,6 +64,8 @@ export type TodayData = {
   /** Today's Top 3, and yesterday's unfinished ones to carry over. */
   top3: Task[]
   top3CarryOver: Task[]
+  /** The routine for this part of the day (or the next one today), not yet played. */
+  routineNow: { routine: Routine; part: DayPart; later: boolean } | null
   /** How automatic each active habit is becoming, strongest first (while Habit strength is on). */
   strengths: { habit: Habit; strength: Strength }[]
   /** Time log: the running timer, recent activities to restart, and untracked minutes so far today. */
@@ -84,6 +87,7 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
   const bucket = bucketForMinutes(minutesOfDay(now, tz))
 
   const logging = has("timelog")
+  const playing = has("routines") && has("routine-player") && shows("routine")
   const [categories, blocks, open, allHabits, logs, focus, routines, applied, review, done, week, quotes, inboxInfo, latestInbox, openReminders, top3, top3Yesterday, unscheduledIds, entries, running, recent] = await Promise.all([
     listCategories(),
     listBlocks(start, end),
@@ -107,6 +111,7 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     logging ? getRunningEntry() : Promise.resolve(null),
     logging && shows("timelog") ? recentActivities(4) : Promise.resolve([]),
   ])
+  const played = playing ? await playedRoutineIds(start, end) : new Set<string>()
 
   const gaps = logging ? findGaps(dayWindow(today, tz, settings, now), coveredIntervals({ blocks, focus, entries, now })) : []
 
@@ -209,5 +214,23 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     top3CarryOver: top3Yesterday.filter((t) => t.status !== "done" && !top3.some((p) => p.id === t.id)),
     timelog: { running, recent, untracked: untrackedMinutes(gaps), entries },
     strengths,
+    routineNow: playing ? pickRoutine(routines, today, minutesOfDay(now, tz), played) : null,
   }
+}
+
+/**
+ * The routine to bring forward: one for this part of the day (morning before
+ * noon, afternoon until five, evening after) that isn't played yet, or else
+ * the next one later today.
+ */
+function pickRoutine(routines: Routine[], today: string, minute: number, played: Set<string>): TodayData["routineNow"] {
+  const part = dayPart(minute)
+  const open = routines
+    .filter((r) => r.items.length > 0 && isScheduled(r.daysOfWeek, today) && !played.has(r.id))
+    .map((r) => ({ routine: r, start: parseClock(r.defaultStart) }))
+    .sort((a, b) => a.start - b.start)
+  const now = open.find((r) => dayPart(r.start) === part)
+  if (now) return { routine: now.routine, part, later: false }
+  const next = open.find((r) => r.start > minute)
+  return next ? { routine: next.routine, part: dayPart(next.start), later: true } : null
 }

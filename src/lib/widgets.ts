@@ -27,6 +27,7 @@ export const WIDGETS = [
   { id: "stats", label: "Today at a glance", description: "Planned, done, focused and habits, as numbers.", feature: "dashboard", size: "full" },
   { id: "top3", label: "Top 3", description: "The three things that would make today a good day, checked off as you go.", feature: "top3", size: "half" },
   { id: "now", label: "Now & next", description: "What you planned for right now and what comes after.", feature: "dashboard", size: "half" },
+  { id: "routine", label: "Routine now", description: "The routine for this part of the day, ready to play step by step.", feature: "routine-player", size: "half" },
   { id: "focus", label: "Focus", description: "Start a focus session and see today's sessions.", feature: "focus", size: "half" },
   { id: "timelog", label: "Time log", description: "The running timer, or start one in a tap; and how much of today is logged.", feature: "timelog", size: "half" },
   { id: "schedule", label: "Schedule", description: "Today's time blocks, ready to tick off.", feature: "dashboard", size: "half" },
@@ -42,7 +43,7 @@ export const WIDGETS = [
  * The phone's default order: what matters right now first, thumb-first.
  * Widgets you have arranged yourself keep your order.
  */
-const PHONE_ORDER = ["now", "top3", "habits", "timelog", "inbox", "guide", "tasks", "moment", "schedule", "focus", "habit-strength", "wins", "stats", "week"]
+const PHONE_ORDER = ["now", "top3", "habits", "routine", "timelog", "inbox", "guide", "tasks", "moment", "schedule", "focus", "habit-strength", "wins", "stats", "week"]
 
 export type Widget = (typeof WIDGETS)[number]
 export type WidgetId = Widget["id"]
