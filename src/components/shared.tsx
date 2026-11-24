@@ -19,7 +19,8 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function Field({ label, htmlFor, children, hint, className }: { label: string; htmlFor?: string; children: ReactNode; hint?: string; className?: string }) {
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    // content-start: in a row of fields, labels line up even when one has a hint.
+    <div className={cn("grid content-start gap-1.5", className)}>
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}

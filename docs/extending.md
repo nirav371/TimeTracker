@@ -93,6 +93,16 @@ Importance and urgency come from data tasks already have ([`src/lib/priorities.t
 - To read or set a day's Top 3 use `listTop3(date)` and the `top3.set` command ([`src/features/top3/`](../src/features/top3/)). It takes up to three task ids in order and replaces that day's list.
 - Estimate nudges: `calibrate(samples, categoryId)` then `estimateNudge(minutes, calibration)`, with samples from `estimateHistory()` in [`src/features/tasks/calibration.ts`](../src/features/tasks/calibration.ts). Only nudge a value the person just typed.
 
+## Count tracked time
+
+Tracked time has three sources: planned blocks marked done, focus sessions, and time-log entries ([`src/lib/insights.ts`](../src/lib/insights.ts), [`src/lib/timelog.ts`](../src/lib/timelog.ts)).
+- Always total time through `computeInsights` (pass `entries`) or `taskActualMinutes(blocks, focus, entries)`. They count every minute once: blocks first, then focus outside blocks, then entries outside both (`loggedPieces`). Don't add the sources up yourself.
+- A running entry has `endedAt: null`; count it up to `now`.
+- Gaps for a day: `findGaps(dayWindow(date, tz, settings, now), coveredIntervals({ blocks, focus, entries, now }), blocks)`. Each gap lists the planned blocks inside it.
+- To start, stop or add time, use the `timelog.*` commands ([`src/features/timelog/commands.ts`](../src/features/timelog/commands.ts)). Starting stops any running timer first.
+- The running timer is in the shell (`useShell().running`); show it with `SidebarTimer` or `PhoneTimerBar`, and a live clock with `Elapsed`. All clocks share one ticker (`useSeconds`), so they never disagree.
+- Money: `workMinutes(byCategory, categories)` and `formatMoney(amount, currency)` from [`src/lib/money.ts`](../src/lib/money.ts). Only categories with `kind: "work"` are ever priced, and only while Value of time is on.
+
 ## Add a keyboard shortcut
 
 Add it to `useShortcuts` and the `SHORTCUTS` list in [`src/components/layout/shortcuts.tsx`](../src/components/layout/shortcuts.tsx) (go-to pages live in `GO`). Single-key shortcuts run only on the desktop design, never while typing or in a dialog, and the whole set can be switched off in Settings (WCAG 2.1.4). The `?` sheet lists them automatically.

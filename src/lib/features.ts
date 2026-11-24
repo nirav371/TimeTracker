@@ -5,7 +5,7 @@ import { FEATURE_KEYS, FEATURE_PRESETS, FEATURES, type Feature, type FeatureKey,
 // whether it is on comes from your overrides, falling back to its default.
 
 /** The latest roadmap subplan that has shipped (docs/roadmap.md). Bump it as subplans land. */
-export const SHIPPED_SUBPLAN = 5
+export const SHIPPED_SUBPLAN = 6
 
 export function isAvailable(feature: Pick<Feature, "subplan">): boolean {
   return feature.subplan <= SHIPPED_SUBPLAN

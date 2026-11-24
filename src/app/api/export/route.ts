@@ -83,6 +83,30 @@ export async function GET(request: Request) {
       ]
       break
     }
+    case "timelog": {
+      const data = await sql<{ startedAt: Date; endedAt: Date | null; title: string; category: string | null; task: string | null; source: string; note: string | null }[]>`
+        select e.started_at, e.ended_at, e.title, c.name as category, t.title as task, e.source, e.note
+        from time_entries e
+        left join categories c on c.id = e.category_id
+        left join tasks t on t.id = e.task_id
+        where e.started_at >= ${start} and e.started_at < ${end}
+        order by e.started_at`
+      rows = [
+        ["date", "start", "end", "minutes", "what", "category", "task", "source", "note"],
+        ...data.map((e) => [
+          dateKey(e.startedAt, tz),
+          formatTime(e.startedAt, tz),
+          e.endedAt ? formatTime(e.endedAt, tz) : "running",
+          minutesBetween(e.startedAt, e.endedAt ?? new Date()),
+          e.title,
+          e.category,
+          e.task,
+          e.source,
+          e.note,
+        ]),
+      ]
+      break
+    }
     case "tasks": {
       const data = await sql<{ completedAt: Date; title: string; category: string | null; priority: number; dueDate: string | null; estimateMinutes: number | null }[]>`
         select t.completed_at, t.title, c.name as category, t.priority, t.due_date, t.estimate_minutes
@@ -105,7 +129,7 @@ export async function GET(request: Request) {
       break
     }
     default:
-      return Response.json({ error: "kind must be blocks, focus, tasks or habits." }, { status: 400 })
+      return Response.json({ error: "kind must be blocks, focus, timelog, tasks or habits." }, { status: 400 })
   }
 
   return new Response(csv(rows), {

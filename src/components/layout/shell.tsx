@@ -22,6 +22,7 @@ import { createTask } from "@/features/tasks/actions"
 import { createCapture } from "@/features/captures/actions"
 import { ReminderWatcher } from "@/features/captures/components/reminder-watcher"
 import type { Capture } from "@/lib/captures"
+import type { TimeEntry } from "@/lib/types"
 import { updateAppearance } from "@/features/settings/actions"
 import { HapticsContext, LayoutContext } from "./layout-context"
 import { CaptureSheet } from "./capture-sheet"
@@ -38,6 +39,8 @@ type ShellState = {
   layout: Layout
   themeChoice: ThemeChoice
   photoCredit: PhotoCredit
+  /** The time-log timer, while one runs. */
+  running: TimeEntry | null
   openPalette: (mode?: "search" | "capture") => void
   setTheme: (choice: ThemeChoice) => void
 }
@@ -60,6 +63,7 @@ export function ShellProvider({
   inboxCount,
   themeChoice: initialTheme,
   photoCredit,
+  running,
   children,
 }: {
   enabled: readonly string[]
@@ -75,6 +79,7 @@ export function ShellProvider({
   inboxCount: number
   themeChoice: ThemeChoice
   photoCredit: PhotoCredit
+  running: TimeEntry | null
   children: ReactNode
 }) {
   const [palette, setPalette] = useState<{ open: boolean; mode: "search" | "capture" }>({ open: false, mode: "search" })
@@ -113,8 +118,8 @@ export function ShellProvider({
   }, [])
 
   const value = useMemo(
-    () => ({ enabled, inboxCount, layout, themeChoice, photoCredit, openPalette, setTheme }),
-    [enabled, inboxCount, layout, themeChoice, photoCredit, openPalette, setTheme],
+    () => ({ enabled, inboxCount, layout, themeChoice, photoCredit, running, openPalette, setTheme }),
+    [enabled, inboxCount, layout, themeChoice, photoCredit, running, openPalette, setTheme],
   )
 
   return (

@@ -12,7 +12,7 @@ function input(p: Partial<GuideInput>): GuideInput {
     now: at(10),
     tz,
     dayEndHour: 23,
-    enabled: ["dashboard", "tasks", "planner", "habits", "focus", "review", "guide", "science", "capture", "reminders", "top3", "matrix"],
+    enabled: ["dashboard", "tasks", "planner", "habits", "focus", "review", "guide", "science", "capture", "reminders", "top3", "matrix", "timelog"],
     blocks: [],
     tasks: [],
     today: day,
@@ -95,6 +95,20 @@ describe("guide", () => {
   it("nudges important work that has no time yet", () => {
     expect(guide(input({ importantUnscheduled: 2 })).find((s) => s.id === "schedule-important")?.title).toBe("2 important tasks have no time yet")
     expect(ids({ importantUnscheduled: 0 })).not.toContain("schedule-important")
+  })
+
+  it("asks about a timer left running for hours, not a normal one", () => {
+    const long = guide(input({ timer: { title: "Report", minutes: 5 * 60 + 10 } })).find((s) => s.id === "timer-long")
+    expect(long?.title).toBe("Your timer has been running for 5h 10m")
+    expect(long?.body).toContain("“Report”")
+    expect(ids({ timer: { title: "Report", minutes: 90 } })).not.toContain("timer-long")
+    expect(ids({ timer: { title: "Report", minutes: 300 }, enabled: ["dashboard"] })).not.toContain("timer-long")
+  })
+
+  it("offers to fill the gaps late in the day only", () => {
+    expect(ids({ untrackedMinutes: 120, now: at(18) })).toContain("fill-gaps")
+    expect(ids({ untrackedMinutes: 120, now: at(11) })).not.toContain("fill-gaps")
+    expect(ids({ untrackedMinutes: 30, now: at(18) })).not.toContain("fill-gaps")
   })
 
   it("offers an evening review only once it is evening and none exists", () => {

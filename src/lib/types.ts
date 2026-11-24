@@ -13,14 +13,32 @@ export type Settings = {
 
 export type GoalType = "at_least" | "at_most"
 
+/** Work counts toward the value of time; life never does. */
+export type CategoryKind = "work" | "life"
+
 export type Category = {
   id: string
   name: string
   color: string
   goalMinutesPerWeek: number | null
   goalType: GoalType
+  kind: CategoryKind
   sortOrder: number
   archived: boolean
+}
+
+export type TimeEntrySource = "timer" | "manual" | "gap"
+
+/** Time that really happened. `endedAt` is null while the timer runs. */
+export type TimeEntry = {
+  id: string
+  title: string
+  categoryId: string | null
+  taskId: string | null
+  startedAt: Date
+  endedAt: Date | null
+  note: string | null
+  source: TimeEntrySource
 }
 
 export type TaskStatus = "todo" | "doing" | "done"

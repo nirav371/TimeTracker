@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { blockActualMinutes, computeInsights, type InsightsInput } from "./insights"
 import { zonedInstant } from "./time"
-import type { Category, FocusSession, Habit, TimeBlock } from "./types"
+import type { Category, FocusSession, Habit, TimeBlock, TimeEntry } from "./types"
 
 const tz = "Asia/Kolkata"
 const at = (date: string, hh: number, mm = 0) => zonedInstant(date, hh * 60 + mm, tz)
 
-const work: Category = { id: "work", name: "Work", color: "#111", goalMinutesPerWeek: 700, goalType: "at_least", sortOrder: 1, archived: false }
-const social: Category = { id: "social", name: "Social media", color: "#222", goalMinutesPerWeek: 70, goalType: "at_most", sortOrder: 2, archived: false }
+const work: Category = { id: "work", name: "Work", color: "#111", goalMinutesPerWeek: 700, goalType: "at_least", kind: "work", sortOrder: 1, archived: false }
+const social: Category = { id: "social", name: "Social media", color: "#222", goalMinutesPerWeek: 70, goalType: "at_most", kind: "life", sortOrder: 2, archived: false }
 
 let seq = 0
 function block(p: Partial<TimeBlock> & Pick<TimeBlock, "startsAt" | "endsAt">): TimeBlock {
@@ -15,6 +15,9 @@ function block(p: Partial<TimeBlock> & Pick<TimeBlock, "startsAt" | "endsAt">): 
 }
 function focus(p: Partial<FocusSession> & Pick<FocusSession, "startedAt" | "endedAt">): FocusSession {
   return { id: `f${++seq}`, taskId: null, categoryId: "work", plannedMinutes: 25, kind: "focus", completed: true, ...p }
+}
+function entry(p: Partial<TimeEntry> & Pick<TimeEntry, "startedAt" | "endedAt">): TimeEntry {
+  return { id: `e${++seq}`, title: "x", categoryId: "work", taskId: null, note: null, source: "manual", ...p }
 }
 
 function input(p: Partial<InsightsInput>): InsightsInput {
@@ -81,6 +84,45 @@ describe("computeInsights", () => {
     )
     expect(r.totals.focus).toBe(50)
     expect(r.totals.tracked).toBe(75)
+  })
+
+  it("adds time-log entries only where nothing else counted, never twice", () => {
+    const r = computeInsights(
+      input({
+        blocks: [block({ startsAt: at("2026-10-01", 9), endsAt: at("2026-10-01", 10), status: "done" })], // 60
+        focus: [focus({ startedAt: at("2026-10-01", 11), endedAt: at("2026-10-01", 11, 30) })], // 30
+        entries: [
+          entry({ startedAt: at("2026-10-01", 9, 30), endedAt: at("2026-10-01", 10, 30), categoryId: "social" }), // 30 after the block
+          entry({ startedAt: at("2026-10-01", 10, 15), endedAt: at("2026-10-01", 10, 45) }), // overlaps the entry above: 15 new
+          entry({ startedAt: at("2026-10-01", 11, 15), endedAt: at("2026-10-01", 12) }), // 30 after the focus session
+        ],
+      }),
+    )
+    expect(r.totals.logged).toBe(75)
+    expect(r.totals.tracked).toBe(60 + 30 + 75)
+    expect(r.byCategory.find((c) => c.id === "social")!.tracked).toBe(30)
+  })
+
+  it("counts a running entry up to now, split across midnight", () => {
+    const r = computeInsights(
+      input({
+        now: at("2026-10-03", 1),
+        entries: [entry({ startedAt: at("2026-10-02", 23), endedAt: null })],
+      }),
+    )
+    expect(r.byDay.find((d) => d.date === "2026-10-02")!.tracked).toBe(60)
+    expect(r.byDay.find((d) => d.date === "2026-10-03")!.tracked).toBe(60)
+  })
+
+  it("includes logged time in a task's actual minutes for estimates", () => {
+    const r = computeInsights(
+      input({
+        tasksDone: [{ id: "t1", title: "Report", completedAt: at("2026-10-02", 18), estimateMinutes: 60 }],
+        taskBlocks: [block({ startsAt: at("2026-10-02", 9), endsAt: at("2026-10-02", 10), status: "done", taskId: "t1" })],
+        taskEntries: [entry({ startedAt: at("2026-10-02", 14), endedAt: at("2026-10-02", 14, 45), taskId: "t1" })],
+      }),
+    )
+    expect(r.estimates.actual).toBe(105)
   })
 
   it("scores at-least and at-most goals over the range length", () => {

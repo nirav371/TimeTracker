@@ -39,7 +39,16 @@ export type GuideInput = {
   top3?: { picked: number; done: number }
   /** Important tasks not due yet and with no time planned (the matrix's "Schedule" quadrant). */
   importantUnscheduled?: number
+  /** The time-log timer, while one runs: what, and for how many minutes. */
+  timer?: { title: string; minutes: number } | null
+  /** Untracked minutes in today's gaps so far (time log). */
+  untrackedMinutes?: number
 }
+
+/** A timer running this long was probably forgotten. */
+const LONG_TIMER_MINUTES = 4 * 60
+/** Enough untracked time to be worth filling in. */
+const GAP_NUDGE_MINUTES = 60
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
@@ -211,6 +220,34 @@ export function guide(input: GuideInput): Suggestion[] {
       action: { label: "Open the matrix", href: "/tasks?view=matrix" },
       science: ["zhu-2018-mere-urgency", "gollwitzer-sheeran-2006-ii-meta"],
       priority: 48,
+    })
+  }
+
+  // A forgotten timer quietly fills the log with time that never happened.
+  const timer = input.timer
+  if (has("timelog") && timer && timer.minutes >= LONG_TIMER_MINUTES) {
+    out.push({
+      id: "timer-long",
+      tone: "nudge",
+      title: `Your timer has been running for ${formatDuration(timer.minutes)}`,
+      body: `Still on “${timer.title}”? Stop it, or set the time it really ended.`,
+      action: { label: "Open the time log", href: "/log" },
+      science: ["parry-2021-logged-vs-self-report"],
+      priority: 85,
+    })
+  }
+
+  // Late in the day, offer to fill the gaps while the day is still fresh.
+  const untracked = input.untrackedMinutes ?? 0
+  if (has("timelog") && untracked >= GAP_NUDGE_MINUTES && minute >= Math.max(16, input.dayEndHour - 6) * 60) {
+    out.push({
+      id: "fill-gaps",
+      tone: "nudge",
+      title: `${formatDuration(untracked)} of today isn't logged yet`,
+      body: "Filling it in now, while you still remember, takes a minute. Most of it is probably in your plan.",
+      action: { label: "Fill the gaps", href: "/log" },
+      science: ["kahneman-2004-day-reconstruction", "parry-2021-logged-vs-self-report"],
+      priority: 28,
     })
   }
 

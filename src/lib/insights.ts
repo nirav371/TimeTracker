@@ -1,6 +1,7 @@
-import type { Category, FocusSession, Habit, HabitLog, Task, TimeBlock } from "./types"
+import type { Category, FocusSession, Habit, HabitLog, Task, TimeBlock, TimeEntry } from "./types"
 import { dateKey, datesInRange, minutesBetween, splitByDay } from "./time"
 import { habitSince, isScheduled } from "./streaks"
+import { mergeIntervals, overlapMs, subtractIntervals, toInterval, type Interval } from "./intervals"
 
 // Pure aggregation for the Insights and Review pages. Everything here takes
 // already-loaded rows so it can be unit-tested without a database.
@@ -20,27 +21,9 @@ export function blockActualMinutes(block: Pick<TimeBlock, "startsAt" | "endsAt" 
   }
 }
 
-type Interval = { start: number; end: number }
-
-function mergeIntervals(intervals: Interval[]): Interval[] {
-  const sorted = [...intervals].sort((a, b) => a.start - b.start)
-  const out: Interval[] = []
-  for (const iv of sorted) {
-    const last = out[out.length - 1]
-    if (last && iv.start <= last.end) last.end = Math.max(last.end, iv.end)
-    else out.push({ ...iv })
-  }
-  return out
-}
-
-function overlapMs(iv: Interval, merged: Interval[]): number {
-  let total = 0
-  for (const m of merged) {
-    const s = Math.max(iv.start, m.start)
-    const e = Math.min(iv.end, m.end)
-    if (e > s) total += e - s
-  }
-  return total
+/** The planned span of every done or partly-done block, merged. */
+function doneBlockIntervals(blocks: TimeBlock[]): Interval[] {
+  return mergeIntervals(blocks.filter((b) => b.status === "done" || b.status === "partial").map((b) => toInterval(b.startsAt, b.endsAt)))
 }
 
 /**
@@ -52,18 +35,42 @@ export function focusMinutesOutsideBlocks(session: Pick<FocusSession, "startedAt
   return Math.max(0, Math.round((iv.end - iv.start - overlapMs(iv, doneBlocks)) / 60_000))
 }
 
+/** A stretch of a time entry that counts: covered by nothing counted before it. */
+export type LoggedPiece = { entry: TimeEntry; start: Date; end: Date }
+
+/**
+ * The parts of time-log entries that count toward tracked time. Done blocks
+ * and focus sessions (`taken`) come first; an entry adds only what they don't
+ * cover, and overlapping entries count once (the earlier one wins). A running
+ * entry runs until `now`.
+ */
+export function loggedPieces(entries: TimeEntry[], taken: Interval[], now: Date): LoggedPiece[] {
+  let covered = mergeIntervals(taken)
+  const out: LoggedPiece[] = []
+  for (const entry of [...entries].sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime())) {
+    const end = entry.endedAt ?? now
+    if (end <= entry.startedAt) continue
+    const iv = toInterval(entry.startedAt, end)
+    for (const piece of subtractIntervals(iv, covered)) out.push({ entry, start: new Date(piece.start), end: new Date(piece.end) })
+    covered = mergeIntervals([...covered, iv])
+  }
+  return out
+}
+
 /**
  * Minutes actually spent on each task: its done and partly-done blocks, plus
- * focus sessions on it that fall outside those blocks (never counted twice).
+ * focus sessions and time-log entries on it that fall outside those blocks
+ * (never counted twice).
  */
-export function taskActualMinutes(taskBlocks: TimeBlock[], taskFocus: FocusSession[]): Map<string, number> {
+export function taskActualMinutes(taskBlocks: TimeBlock[], taskFocus: FocusSession[], taskEntries: TimeEntry[] = [], now: Date = new Date()): Map<string, number> {
   const actual = new Map<string, number>()
   const add = (id: string, n: number) => actual.set(id, (actual.get(id) ?? 0) + n)
   for (const b of taskBlocks) if (b.taskId) add(b.taskId, blockActualMinutes(b))
-  const done = mergeIntervals(
-    taskBlocks.filter((b) => b.status === "done" || b.status === "partial").map((b) => ({ start: b.startsAt.getTime(), end: b.endsAt.getTime() })),
-  )
-  for (const f of taskFocus) if (f.taskId && f.kind === "focus") add(f.taskId, focusMinutesOutsideBlocks(f, done))
+  const done = doneBlockIntervals(taskBlocks)
+  const focus = taskFocus.filter((f) => f.taskId && f.kind === "focus")
+  for (const f of focus) add(f.taskId!, focusMinutesOutsideBlocks(f, done))
+  const taken = [...done, ...focus.map((f) => toInterval(f.startedAt, f.endedAt))]
+  for (const p of loggedPieces(taskEntries.filter((e) => e.taskId), taken, now)) add(p.entry.taskId!, minutesBetween(p.start, p.end))
   return actual
 }
 
@@ -82,6 +89,10 @@ export type InsightsInput = {
   taskFocus: FocusSession[]
   habits: Habit[]
   habitLogs: HabitLog[]
+  /** Time-log entries overlapping the range (a running one counts up to `now`). */
+  entries?: TimeEntry[]
+  /** Time-log entries linked to the tasks in `tasksDone`, any date. */
+  taskEntries?: TimeEntry[]
 }
 
 export type DayStats = {
@@ -110,6 +121,8 @@ export type Insights = {
     planned: number
     tracked: number
     focus: number
+    /** Minutes the time log added beyond blocks and focus. */
+    logged: number
     completionPct: number | null
     unreviewedBlocks: number
     tasksDone: number
@@ -170,11 +183,7 @@ export function computeInsights(input: InsightsInput): Insights {
   }
 
   // Focus sessions: credited to the day they started, minus any time inside done blocks.
-  const doneIntervals = mergeIntervals(
-    input.blocks
-      .filter((b) => b.status === "done" || b.status === "partial")
-      .map((b) => ({ start: b.startsAt.getTime(), end: b.endsAt.getTime() })),
-  )
+  const doneIntervals = doneBlockIntervals(input.blocks)
   let focusTotal = 0
   for (const session of input.focus) {
     if (session.kind !== "focus") continue
@@ -187,6 +196,22 @@ export function computeInsights(input: InsightsInput): Insights {
     day.tracked += extra
     addDayCat(day, catKey(session.categoryId), extra)
     add(catTracked, catKey(session.categoryId), extra)
+  }
+
+  // Time-log entries: only the minutes no done block, focus session or earlier
+  // entry already covers, split across the days they fall on.
+  const focusIntervals = input.focus.filter((f) => f.kind === "focus").map((f) => toInterval(f.startedAt, f.endedAt))
+  let loggedTotal = 0
+  for (const piece of loggedPieces(input.entries ?? [], [...doneIntervals, ...focusIntervals], now)) {
+    const key = catKey(piece.entry.categoryId)
+    for (const slice of splitByDay(piece.start, piece.end, tz)) {
+      const day = byDay.get(slice.date)
+      if (!day) continue
+      day.tracked += slice.minutes
+      addDayCat(day, key, slice.minutes)
+      add(catTracked, key, slice.minutes)
+      loggedTotal += slice.minutes
+    }
   }
 
   for (const task of input.tasksDone) {
@@ -259,7 +284,7 @@ export function computeInsights(input: InsightsInput): Insights {
   const habitMet = habits.reduce((s, h) => s + h.met, 0)
 
   // Estimate accuracy for tasks finished in range that had an estimate.
-  const taskActual = taskActualMinutes(input.taskBlocks, input.taskFocus)
+  const taskActual = taskActualMinutes(input.taskBlocks, input.taskFocus, input.taskEntries ?? [], now)
   const compared = input.tasksDone.filter((t) => t.estimateMinutes && (taskActual.get(t.id) ?? 0) > 0)
   const estimate = compared.reduce((s, t) => s + (t.estimateMinutes ?? 0), 0)
   const actual = compared.reduce((s, t) => s + (taskActual.get(t.id) ?? 0), 0)
@@ -276,6 +301,7 @@ export function computeInsights(input: InsightsInput): Insights {
       planned: dayList.reduce((s, d) => s + d.planned, 0),
       tracked: dayList.reduce((s, d) => s + d.tracked, 0),
       focus: focusTotal,
+      logged: loggedTotal,
       completionPct: pastPlanned ? Math.round((pastActual / pastPlanned) * 100) : null,
       unreviewedBlocks,
       tasksDone: dayList.reduce((s, d) => s + d.tasksDone, 0),

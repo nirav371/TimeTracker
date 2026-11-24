@@ -5,7 +5,7 @@
 import type { z } from "zod"
 import { runCommand } from "@/lib/commands"
 import type { Layout } from "@/lib/layout"
-import type { AppearanceInput, DashboardLayout } from "@/lib/prefs"
+import type { AppearanceInput, DashboardLayout, MoneyPrefs } from "@/lib/prefs"
 import type { FeaturePreset } from "@/content/features"
 import * as commands from "./commands"
 import type { CategoryInput } from "./commands"
@@ -55,4 +55,8 @@ export async function deleteCategory(categoryId: string) {
 
 export async function reorderCategories(ids: string[]) {
   return runCommand(commands.reorderCategories, { ids })
+}
+
+export async function updateMoney(input: MoneyPrefs) {
+  return runCommand(commands.updateMoney, input)
 }

@@ -18,6 +18,7 @@ import { dayOfWeek, formatDuration, formatTime, minutesBetween, WEEKDAY_SHORT } 
 import type { WidgetId } from "@/lib/widgets"
 import { InboxWidget } from "@/features/captures/components/inbox-widget"
 import { Top3Card } from "@/features/top3/components/top3-card"
+import { TimerCard } from "@/features/timelog/components/timer-card"
 import { DayRibbon } from "./components/day-ribbon"
 import { HabitTiles } from "./components/habit-tiles"
 import { NowCard } from "./components/now-card"
@@ -350,6 +351,31 @@ function InboxWidgetCard({ inbox, reminders, tz, now, enabled }: TodayData) {
   return <InboxWidget reminders={reminders} inbox={inbox.latest} inboxCount={inbox.count} tz={tz} renderedAt={now} showReminders={enabled.includes("reminders")} />
 }
 
+function TimelogWidget({ timelog, totals, categories, blocks, now }: TodayData) {
+  const plannedNow = blocks.find((b) => b.status === "planned" && b.startsAt <= now && b.endsAt > now)
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Time log</CardTitle>
+        <CardDescription>
+          {formatDuration(totals.tracked)} tracked today
+          {timelog.untracked > 0 ? ` · ${formatDuration(timelog.untracked)} not logged` : ""}
+        </CardDescription>
+        <LinkAction href="/log">Log</LinkAction>
+      </CardHeader>
+      <CardContent>
+        <TimerCard
+          compact
+          running={timelog.running}
+          recent={timelog.recent}
+          categories={categories}
+          planned={plannedNow ? { title: plannedNow.title, categoryId: plannedNow.categoryId, taskId: plannedNow.taskId } : null}
+        />
+      </CardContent>
+    </Card>
+  )
+}
+
 export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> = {
   moment: MomentWidget,
   ribbon: RibbonWidget,
@@ -359,6 +385,7 @@ export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> 
   stats: StatsWidget,
   now: NowWidget,
   focus: FocusWidget,
+  timelog: TimelogWidget,
   schedule: ScheduleWidget,
   tasks: TasksWidget,
   habits: HabitsWidget,

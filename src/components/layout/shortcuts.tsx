@@ -13,13 +13,13 @@ import { toggleRail } from "./now-rail"
 // voice control). Ctrl/⌘ + K always works.
 
 /** "g" then a key goes to a page. */
-const GO: Record<string, string> = { t: "/today", p: "/planner", k: "/tasks", f: "/focus", h: "/habits", o: "/routines", r: "/review", i: "/insights", s: "/settings" }
+const GO: Record<string, string> = { t: "/today", p: "/planner", k: "/tasks", l: "/log", f: "/focus", h: "/habits", o: "/routines", r: "/review", i: "/insights", s: "/settings" }
 
 export const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ["Ctrl", "K"], label: "Search, go anywhere or add a task" },
   { keys: ["/"], label: "Search" },
   { keys: ["C"], label: "Capture a task" },
-  { keys: ["G", "T"], label: "Go to Today (then P planner, K tasks, F focus, H habits, O routines, R review, I insights, S settings)" },
+  { keys: ["G", "T"], label: "Go to Today (then P planner, K tasks, L time log, F focus, H habits, O routines, R review, I insights, S settings)" },
   { keys: ["["], label: "Show or hide the Now panel" },
   { keys: ["?"], label: "Show these shortcuts" },
 ]

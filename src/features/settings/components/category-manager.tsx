@@ -9,12 +9,13 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { Switch } from "@/components/ui/switch"
 import { useAction } from "@/hooks/use-action"
 import { formatDuration } from "@/lib/time"
-import type { Category, GoalType } from "@/lib/types"
+import type { Category, CategoryKind, GoalType } from "@/lib/types"
 import { createCategory, deleteCategory, reorderCategories, setCategoryArchived, updateCategory } from "../actions"
 
-type Draft = { name: string; color: string; goalHours: string; goalType: GoalType }
+type Draft = { name: string; color: string; goalHours: string; goalType: GoalType; kind: CategoryKind }
 
 // Colorblind-checked categorical order (dataviz reference palette); keep the order.
 const PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948"]
@@ -25,10 +26,12 @@ function toDraft(c?: Category): Draft {
     color: c?.color ?? PALETTE[0],
     goalHours: c?.goalMinutesPerWeek ? String(+(c.goalMinutesPerWeek / 60).toFixed(2)) : "",
     goalType: c?.goalType ?? "at_least",
+    kind: c?.kind ?? "life",
   }
 }
 
-export function CategoryManager({ categories }: { categories: Category[] }) {
+/** `showKind`: with Value of time on, each category can be marked as work. */
+export function CategoryManager({ categories, showKind = false }: { categories: Category[]; showKind?: boolean }) {
   const [editing, setEditing] = useState<Category | "new" | null>(null)
   const { pending, run } = useAction()
   const active = categories.filter((c) => !c.archived)
@@ -50,7 +53,10 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
             {handle}
             <CategoryDot color={c.color} className="size-3" />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{c.name}</p>
+              <p className="flex items-center gap-2 truncate font-medium">
+                {c.name}
+                {showKind && c.kind === "work" && <span className="rounded bg-muted px-1.5 text-[11px] font-normal text-muted-foreground">Work</span>}
+              </p>
               {c.goalMinutesPerWeek && (
                 <p className="text-xs text-muted-foreground">
                   {c.goalType === "at_least" ? "At least" : "At most"} {formatDuration(c.goalMinutesPerWeek)} / week
@@ -111,12 +117,12 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
         </div>
       )}
 
-      <CategoryDialog key={editing === "new" ? "new" : editing?.id ?? "none"} editing={editing} onClose={() => setEditing(null)} />
+      <CategoryDialog key={editing === "new" ? "new" : editing?.id ?? "none"} editing={editing} showKind={showKind} onClose={() => setEditing(null)} />
     </div>
   )
 }
 
-function CategoryDialog({ editing, onClose }: { editing: Category | "new" | null; onClose: () => void }) {
+function CategoryDialog({ editing, showKind, onClose }: { editing: Category | "new" | null; showKind: boolean; onClose: () => void }) {
   const existing = editing && editing !== "new" ? editing : undefined
   const [draft, setDraft] = useState<Draft>(() => toDraft(existing))
   const { pending, run } = useAction()
@@ -128,6 +134,8 @@ function CategoryDialog({ editing, onClose }: { editing: Category | "new" | null
       color: draft.color,
       goalMinutesPerWeek: hours && hours > 0 ? Math.round(hours * 60) : null,
       goalType: draft.goalType,
+      // Only sent while the switch is shown; otherwise the category keeps its kind.
+      ...(showKind ? { kind: draft.kind } : {}),
     }
     const ok = await run(() => (existing ? updateCategory(existing.id, payload) : createCategory(payload)))
     if (ok) onClose()
@@ -183,6 +191,15 @@ function CategoryDialog({ editing, onClose }: { editing: Category | "new" | null
               </NativeSelect>
             </Field>
           </div>
+          {showKind && (
+            <label className="flex items-start justify-between gap-4 text-sm">
+              <span>
+                Counts as work
+                <span className="block text-xs text-muted-foreground">Its time is valued at your hourly rate. Leave off for rest, family and hobbies.</span>
+              </span>
+              <Switch checked={draft.kind === "work"} onCheckedChange={(on) => setDraft({ ...draft, kind: on ? "work" : "life" })} aria-label="Counts as work" />
+            </label>
+          )}
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

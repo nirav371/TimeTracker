@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { navGroups, visibleNav, type NavItem } from "./nav"
 import { useShell } from "./shell"
+import { SidebarTimer } from "@/features/timelog/components/running-timer"
 
 function useIsActive() {
   const pathname = usePathname()
@@ -195,6 +196,7 @@ export function Sidebar() {
         </div>
 
         <div className="flex flex-col gap-2">
+          <SidebarTimer />
           <button
             type="button"
             onClick={() => openPalette("capture")}

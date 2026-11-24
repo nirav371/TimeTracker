@@ -103,6 +103,12 @@ describe("dashboard preferences", () => {
     expect(parsePrefs({ quotes: { collections: ["mine", "nope", "indian"] } }).quotes.collections).toEqual(["indian", "mine"])
     expect(parsePrefs({ quotes: { collections: "bad" } }).quotes.collections).toHaveLength(4)
   })
+
+  it("read the hourly rate forgivingly: no rate until you set one", () => {
+    expect(parsePrefs({}).money).toEqual({ hourlyRate: null, currency: "INR" })
+    expect(parsePrefs({ money: { hourlyRate: 900, currency: "USD" } }).money).toEqual({ hourlyRate: 900, currency: "USD" })
+    expect(parsePrefs({ money: { hourlyRate: -5, currency: "XYZ" } }).money).toEqual({ hourlyRate: null, currency: "INR" })
+  })
 })
 
 describe("layout", () => {

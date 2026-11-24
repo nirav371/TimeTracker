@@ -2,6 +2,7 @@ import { z } from "zod"
 import { ACCENT_IDS, THEME_CHOICES } from "./themes"
 import { QUOTE_SOURCES, type QuoteSource } from "./quotes"
 import { LAYOUT_CHOICES, type Layout, type LayoutChoice } from "./layout"
+import { CURRENCIES, type Currency } from "./money"
 
 // Preferences live in settings.prefs (jsonb). Reading is forgiving: anything
 // missing, unknown or invalid falls back to its default, so old data and new
@@ -99,14 +100,31 @@ export const quotePrefsInput = z.object({
     .transform((list) => QUOTE_SOURCES.filter((s) => list.includes(s))),
 })
 
+/** Your hourly rate, for the value of work time. Null until you set one. */
+export type MoneyPrefs = { hourlyRate: number | null; currency: Currency }
+export const DEFAULT_MONEY: MoneyPrefs = { hourlyRate: null, currency: "INR" }
+
+const moneySchema = z
+  .object({
+    hourlyRate: z.number().positive().max(1_000_000).nullable().catch(null),
+    currency: z.enum(CURRENCIES).catch(DEFAULT_MONEY.currency),
+  })
+  .catch(DEFAULT_MONEY)
+
+/** Strict input for saving the hourly rate. */
+export const moneyInput = z.object({
+  hourlyRate: z.number({ message: "Enter a number." }).positive({ message: "Enter a rate above zero, or leave it empty." }).max(1_000_000).nullable(),
+  currency: z.enum(CURRENCIES),
+})
+
 // Each group carries its own .catch(), so a missing or broken group falls back
 // on its own and never resets the others.
 const prefsSchema = z
-  .object({ appearance: appearanceSchema, dashboard: dashboardSchema, quotes: quotesSchema })
-  .catch({ appearance: DEFAULT_APPEARANCE, dashboard: DEFAULT_DASHBOARDS, quotes: DEFAULT_QUOTES })
+  .object({ appearance: appearanceSchema, dashboard: dashboardSchema, quotes: quotesSchema, money: moneySchema })
+  .catch({ appearance: DEFAULT_APPEARANCE, dashboard: DEFAULT_DASHBOARDS, quotes: DEFAULT_QUOTES, money: DEFAULT_MONEY })
 
 export type Appearance = typeof DEFAULT_APPEARANCE
-export type Prefs = { appearance: Appearance; dashboard: Dashboards; quotes: QuotePrefs }
+export type Prefs = { appearance: Appearance; dashboard: Dashboards; quotes: QuotePrefs; money: MoneyPrefs }
 
 export function parsePrefs(raw: unknown): Prefs {
   return prefsSchema.parse(raw ?? {}) as Prefs

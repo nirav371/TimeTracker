@@ -5,7 +5,7 @@ import { UserError } from "@/lib/action"
 import { defineCommand } from "@/lib/commands"
 import { hexColor, id, orderedIds, title } from "@/lib/schemas"
 import { isValidTimeZone } from "@/lib/time"
-import { appearanceInput, dashboardInput } from "@/lib/prefs"
+import { appearanceInput, dashboardInput, moneyInput } from "@/lib/prefs"
 import { getSettingsForAction } from "./queries"
 import { isAvailable, isLocked, presetOverrides } from "@/lib/features"
 import { WIDGET_IDS } from "@/lib/widgets"
@@ -106,6 +106,20 @@ export const updateDashboard = defineCommand({
   },
 })
 
+export const updateMoney = defineCommand({
+  name: "settings.updateMoney",
+  title: "Set your hourly rate",
+  description: "Sets the hourly rate (or null for none) and its currency, used to show what your work time is worth. Work categories only.",
+  feature: "hourly-rate",
+  kind: "write",
+  input: moneyInput,
+  run: async (money) => {
+    const sql = getSql()
+    await sql`update settings set prefs = jsonb_set(prefs, '{money}', ${sql.json(money)}), updated_at = now() where id = 1`
+    return null
+  },
+})
+
 // ── Categories ──────────────────────────────────────────────────────────────
 
 export const categoryFields = z.object({
@@ -113,6 +127,8 @@ export const categoryFields = z.object({
   color: hexColor,
   goalMinutesPerWeek: z.number().int().positive().max(7 * 24 * 60).nullable(),
   goalType: z.enum(["at_least", "at_most"]),
+  /** Work counts toward the value of time; life never does. Left out, it stays as it is (new: life). */
+  kind: z.enum(["work", "life"]).optional(),
 })
 
 export type CategoryInput = z.input<typeof categoryFields>
@@ -120,13 +136,13 @@ export type CategoryInput = z.input<typeof categoryFields>
 export const createCategory = defineCommand({
   name: "categories.create",
   title: "Create a category",
-  description: "Adds a category with a colour (#rrggbb) and an optional weekly goal in minutes, either at least or at most.",
+  description: "Adds a category with a colour (#rrggbb), an optional weekly goal in minutes (at least or at most), and whether it is work or life.",
   kind: "write",
   input: categoryFields,
   run: async (c) => {
     const [row] = await getSql()<{ id: string }[]>`
-      insert into categories (name, color, goal_minutes_per_week, goal_type, sort_order)
-      values (${c.name}, ${c.color}, ${c.goalMinutesPerWeek}, ${c.goalType},
+      insert into categories (name, color, goal_minutes_per_week, goal_type, kind, sort_order)
+      values (${c.name}, ${c.color}, ${c.goalMinutesPerWeek}, ${c.goalType}, ${c.kind ?? "life"},
               (select coalesce(max(sort_order), 0) + 1 from categories))
       returning id`
     return row.id
@@ -136,13 +152,14 @@ export const createCategory = defineCommand({
 export const updateCategory = defineCommand({
   name: "categories.update",
   title: "Edit a category",
-  description: "Replaces a category's name, colour and weekly goal.",
+  description: "Replaces a category's name, colour and weekly goal, and optionally whether it is work or life.",
   kind: "write",
   input: categoryFields.extend({ id }),
   run: async (c) => {
     await getSql()`
       update categories set name = ${c.name}, color = ${c.color},
-        goal_minutes_per_week = ${c.goalMinutesPerWeek}, goal_type = ${c.goalType}
+        goal_minutes_per_week = ${c.goalMinutesPerWeek}, goal_type = ${c.goalType},
+        kind = coalesce(${c.kind ?? null}, kind)
       where id = ${c.id}`
     return null
   },
@@ -214,6 +231,7 @@ export const SETTINGS_COMMANDS = [
   applyFeaturePreset,
   updateAppearance,
   updateDashboard,
+  updateMoney,
   createCategory,
   updateCategory,
   setCategoryArchived,

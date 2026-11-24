@@ -13,13 +13,15 @@ import { appliedRoutineIds, listRoutines } from "@/features/routines/queries"
 import { getEnabledFeatures, getSettings, listCategories, type AppSettings } from "@/features/settings/queries"
 import { listDoneTasks, listOpenTasks, listUnscheduledTaskIds } from "@/features/tasks/queries"
 import { listTop3 } from "@/features/top3/queries"
+import { getRunningEntry, listEntries, recentActivities, type Activity } from "@/features/timelog/queries"
+import { coveredIntervals, dayWindow, findGaps, untrackedMinutes } from "@/lib/timelog"
 import { isImportant, isUrgent } from "@/lib/priorities"
 import { guide, type Suggestion } from "@/lib/guide"
 import { computeInsights, type Insights } from "@/lib/insights"
 import { isScheduled } from "@/lib/streaks"
 import type { QuoteItem } from "@/lib/quotes"
 import { addDays, dateKey, minutesBetween, minutesOfDay, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
-import type { Category, FocusSession, Habit, Routine, Task, TimeBlock } from "@/lib/types"
+import type { Category, FocusSession, Habit, Routine, Task, TimeBlock, TimeEntry } from "@/lib/types"
 import type { Layout } from "@/lib/layout"
 import { visibleWidgets, type PlacedWidget, type WidgetId } from "@/lib/widgets"
 
@@ -60,6 +62,8 @@ export type TodayData = {
   /** Today's Top 3, and yesterday's unfinished ones to carry over. */
   top3: Task[]
   top3CarryOver: Task[]
+  /** Time log: the running timer, recent activities to restart, and untracked minutes so far today. */
+  timelog: { running: TimeEntry | null; recent: Activity[]; untracked: number; entries: TimeEntry[] }
 }
 
 export async function loadToday(layout: Layout): Promise<TodayData> {
@@ -76,7 +80,8 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
   const weekStart = startOfWeek(today, settings.weekStart)
   const bucket = bucketForMinutes(minutesOfDay(now, tz))
 
-  const [categories, blocks, open, allHabits, logs, focus, routines, applied, review, done, week, quotes, inboxInfo, latestInbox, openReminders, top3, top3Yesterday, unscheduledIds] = await Promise.all([
+  const logging = has("timelog")
+  const [categories, blocks, open, allHabits, logs, focus, routines, applied, review, done, week, quotes, inboxInfo, latestInbox, openReminders, top3, top3Yesterday, unscheduledIds, entries, running, recent] = await Promise.all([
     listCategories(),
     listBlocks(start, end),
     listOpenTasks(),
@@ -95,7 +100,12 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     has("top3") ? listTop3(today) : Promise.resolve([]),
     has("top3") ? listTop3(yesterday) : Promise.resolve([]),
     has("matrix") ? listUnscheduledTaskIds(now) : Promise.resolve(new Set<string>()),
+    logging ? listEntries(start, end) : Promise.resolve([]),
+    logging ? getRunningEntry() : Promise.resolve(null),
+    logging && shows("timelog") ? recentActivities(4) : Promise.resolve([]),
   ])
+
+  const gaps = logging ? findGaps(dayWindow(today, tz, settings, now), coveredIntervals({ blocks, focus, entries, now })) : []
 
   const totals = computeInsights({
     from: today,
@@ -111,6 +121,7 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     taskFocus: [],
     habits: [],
     habitLogs: [],
+    entries,
   }).totals
 
   const count = (date: string) => new Map(logs.filter((l) => l.date === date).map((l) => [l.habitId, l.count]))
@@ -141,6 +152,8 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     remindersDue: openReminders.filter((r) => r.remindAt && r.remindAt <= now).length,
     top3: { picked: top3.length, done: top3.filter((t) => t.status === "done").length },
     importantUnscheduled: open.filter((t) => isImportant(t) && !isUrgent(t, today) && unscheduledIds.has(t.id)).length,
+    timer: running ? { title: running.title, minutes: minutesBetween(running.startedAt, now) } : null,
+    untrackedMinutes: logging ? untrackedMinutes(gaps) : undefined,
   })
 
   return {
@@ -171,5 +184,6 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     reminders: openReminders.filter((r) => r.remindAt && dateKey(r.remindAt, tz) <= today),
     top3,
     top3CarryOver: top3Yesterday.filter((t) => t.status !== "done" && !top3.some((p) => p.id === t.id)),
+    timelog: { running, recent, untracked: untrackedMinutes(gaps), entries },
   }
 }

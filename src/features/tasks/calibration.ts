@@ -12,14 +12,15 @@ import { getEnabledFeatures } from "@/features/settings/queries"
  * The task dialog asks for it when it opens, to suggest realistic estimates.
  */
 export async function estimateHistory(): Promise<EstimateSample[]> {
-  if (!(await getEnabledFeatures()).includes("estimates")) return []
+  const enabled = await getEnabledFeatures()
+  if (!enabled.includes("estimates")) return []
   const sql = await readSql()
   const done = await sql<{ id: string; categoryId: string | null; estimateMinutes: number }[]>`
     select id, category_id, estimate_minutes from tasks
     where status = 'done' and estimate_minutes is not null and completed_at > now() - interval '180 days'`
   if (done.length === 0) return []
   const time = await listTaskTime(done.map((t) => t.id))
-  const actual = taskActualMinutes(time.blocks, time.focus)
+  const actual = taskActualMinutes(time.blocks, time.focus, enabled.includes("timelog") ? time.entries : [])
   return done
     .map((t) => ({ categoryId: t.categoryId, estimate: t.estimateMinutes, actual: actual.get(t.id) ?? 0 }))
     .filter((s) => s.actual > 0)

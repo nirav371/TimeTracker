@@ -10,6 +10,7 @@ import { SettingsForm } from "@/features/settings/components/settings-form"
 import { CategoryManager } from "@/features/settings/components/category-manager"
 import { AppearanceSettings } from "@/features/settings/components/appearance-settings"
 import { FeatureSettings } from "@/features/settings/components/feature-settings"
+import { MoneySettings } from "@/features/settings/components/money-settings"
 import { WhyThisWorks } from "@/components/science/why-this-works"
 import { PHOTO_BUCKETS, photoForMoment, photoUrl, type PhotoBucket } from "@/content/photos"
 import { QUOTES } from "@/content/quotes"
@@ -35,8 +36,9 @@ type Tab = keyof typeof TABS
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const params = await searchParams
   const tab: Tab = typeof params.tab === "string" && params.tab in TABS ? (params.tab as Tab) : "general"
-  const settings = await getSettings()
+  const [settings, enabled] = await Promise.all([getSettings(), getEnabledFeatures()])
   const { features, prefs, ...core } = settings
+  const valueOfTime = enabled.includes("hourly-rate")
 
   return (
     <>
@@ -57,6 +59,17 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               <SettingsForm settings={core} timezones={timeZoneOptions(core.timezone)} />
             </CardContent>
           </Card>
+          {valueOfTime && (
+            <Card id="money" className="scroll-mt-24 self-start">
+              <CardHeader>
+                <CardTitle>Value of time</CardTitle>
+                <CardDescription>Shows what your work time is worth. Only categories marked as work are counted; rest and family are never priced.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <MoneySettings money={prefs.money} />
+              </CardContent>
+            </Card>
+          )}
           {gateConfigured() && (
             <Card className="self-start">
               <CardHeader>
@@ -89,7 +102,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             <CardDescription>Weekly goals drive Insights. Use “at most” for things you want to limit.</CardDescription>
           </CardHeader>
           <CardContent>
-            <CategoryManager categories={await listCategories(true)} />
+            <CategoryManager categories={await listCategories(true)} showKind={valueOfTime} />
           </CardContent>
         </Card>
       )}

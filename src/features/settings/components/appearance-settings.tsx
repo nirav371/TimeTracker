@@ -202,14 +202,14 @@ export function AppearanceSettings({ appearance }: { appearance: Appearance }) {
             <span className="block text-sm font-medium">Reduce motion</span>
             <span className="block text-xs text-muted-foreground">Turns off animations and the drifting Aurora glow.</span>
           </span>
-          <Switch checked={form.reduceMotion} onCheckedChange={(reduceMotion) => change({ reduceMotion })} />
+          <Switch checked={form.reduceMotion} onCheckedChange={(reduceMotion) => change({ reduceMotion })} aria-label="Reduce motion" />
         </label>
         <label className="flex max-w-xl items-start justify-between gap-6">
           <span>
             <span className="block text-sm font-medium">Reduce transparency</span>
             <span className="block text-xs text-muted-foreground">Makes glass panels solid for maximum readability and less GPU work.</span>
           </span>
-          <Switch checked={form.reduceTransparency} onCheckedChange={(reduceTransparency) => change({ reduceTransparency })} />
+          <Switch checked={form.reduceTransparency} onCheckedChange={(reduceTransparency) => change({ reduceTransparency })} aria-label="Reduce transparency" />
         </label>
         <label className="flex max-w-xl items-start justify-between gap-6">
           <span>
@@ -218,14 +218,14 @@ export function AppearanceSettings({ appearance }: { appearance: Appearance }) {
               Single keys on the desktop design, like C to capture or G then T for Today (press ? to see them all). Turn off if they get in the way of a screen reader or voice control.
             </span>
           </span>
-          <Switch checked={form.shortcuts} onCheckedChange={(shortcuts) => change({ shortcuts })} />
+          <Switch checked={form.shortcuts} onCheckedChange={(shortcuts) => change({ shortcuts })} aria-label="Keyboard shortcuts" />
         </label>
         <label className="flex max-w-xl items-start justify-between gap-6">
           <span>
             <span className="block text-sm font-medium">Vibration</span>
             <span className="block text-xs text-muted-foreground">A light tap on the phone when you check off a habit, swipe a task or finish a focus session. Phones that can&apos;t vibrate ignore it.</span>
           </span>
-          <Switch checked={form.haptics} onCheckedChange={(haptics) => change({ haptics })} />
+          <Switch checked={form.haptics} onCheckedChange={(haptics) => change({ haptics })} aria-label="Vibration" />
         </label>
       </section>
     </div>

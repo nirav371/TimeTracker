@@ -38,7 +38,7 @@ export async function requireFeature(key: FeatureKey): Promise<void> {
 export const listCategories = cache(async (includeArchived = false): Promise<Category[]> => {
   const sql = await readSql()
   return sql<Category[]>`
-    select id, name, color, goal_minutes_per_week, goal_type, sort_order, archived
+    select id, name, color, goal_minutes_per_week, goal_type, kind, sort_order, archived
     from categories
     where ${includeArchived} or not archived
     order by archived, sort_order, name`

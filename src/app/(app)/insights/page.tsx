@@ -7,7 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { DailyMeasureChart, DailyTimeChart } from "@/features/insights/components/insights-charts"
 import { loadInsights } from "@/features/insights/queries"
-import { getSettings, requireFeature } from "@/features/settings/queries"
+import { getEnabledFeatures, getSettings, requireFeature } from "@/features/settings/queries"
+import { formatMoney, workMinutes, workValue } from "@/lib/money"
+import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { addDays, daysBetween, endOfMonth, formatDateLabel, formatDuration, isIsoDate, startOfMonth, startOfWeek, today as todayIn } from "@/lib/time"
 import { PageQuote } from "@/components/quotes/page-quote"
@@ -33,8 +35,10 @@ const pct = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%
 export default async function InsightsPage({ searchParams }: PageProps<"/insights">) {
   await requireFeature("insights")
   const params = await searchParams
-  const settings = await getSettings()
+  const [settings, enabled] = await Promise.all([getSettings(), getEnabledFeatures()])
   const today = todayIn(settings.timezone)
+  const logging = enabled.includes("timelog")
+  const money = enabled.includes("hourly-rate") ? settings.prefs.money : null
   const all = presets(today, settings.weekStart)
 
   const named: Preset = typeof params.range === "string" && params.range in all ? (params.range as Preset) : "week"
@@ -47,6 +51,7 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
   }
 
   const r = await loadInsights(from, to)
+  const work = money ? workMinutes(r.byCategory, r.categories) : 0
 
   // Stacked chart series: categories with tracked time, folded to "Other" past the cap.
   const tracked = r.byCategory.filter((c) => c.tracked > 0)
@@ -88,7 +93,7 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <StatTile label="Planned" value={formatDuration(r.totals.planned)} />
-        <StatTile label="Tracked" value={formatDuration(r.totals.tracked)} hint="Done blocks + extra focus" />
+        <StatTile label="Tracked" value={formatDuration(r.totals.tracked)} hint={logging ? "Done blocks, focus and your time log" : "Done blocks + extra focus"} />
         <StatTile
           label="Plan completion"
           value={r.totals.completionPct === null ? "–" : `${r.totals.completionPct}%`}
@@ -98,6 +103,29 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
         <StatTile label="Tasks done" value={r.totals.tasksDone} />
         <StatTile label="Habits" value={pct(r.totals.habitRate)} hint="of scheduled days met" />
       </div>
+
+      {money && (
+        <Card size="sm" className="mb-6">
+          <CardContent className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-sm font-medium">Value of your work time</span>
+            {money.hourlyRate ? (
+              <>
+                <span className="font-heading text-xl font-semibold tabular-nums">{formatMoney(workValue(work, money.hourlyRate), money.currency)}</span>
+                <span className="text-sm text-muted-foreground">
+                  {formatDuration(work)} of work at {formatMoney(money.hourlyRate, money.currency)}/h. Rest and family are never priced.
+                </span>
+              </>
+            ) : (
+              <span className="text-sm text-muted-foreground">
+                <Link href="/settings#money" className="text-primary underline underline-offset-2">
+                  Set your hourly rate
+                </Link>{" "}
+                to see it.
+              </span>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="xl:col-span-2">
@@ -299,6 +327,7 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
         {[
           ["blocks", "Time blocks"],
           ["focus", "Focus sessions"],
+          ...(logging ? [["timelog", "Time log"]] : []),
           ["tasks", "Completed tasks"],
           ["habits", "Habit logs"],
         ].map(([kind, label]) => (
