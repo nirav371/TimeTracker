@@ -3,7 +3,8 @@ import { PageHeader } from "@/components/shared"
 import { SegmentLinks } from "@/components/segment-links"
 import { getEnabledFeatures, getSettings, listCategories } from "@/features/settings/queries"
 import { TaskMatrix } from "@/features/tasks/components/task-matrix"
-import { listDoneTasks, listOpenTasks } from "@/features/tasks/queries"
+import { listDoneTasks, listLetGoTasks, listOpenTasks } from "@/features/tasks/queries"
+import { LetGoList } from "@/features/tasks/components/let-go-list"
 import { TaskList } from "@/features/tasks/components/task-list"
 import { NewTaskButton } from "@/features/tasks/components/new-task-button"
 import { CategoryFilter } from "@/features/tasks/components/category-filter"
@@ -29,11 +30,12 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const view: View = typeof params.view === "string" && views.includes(params.view as View) ? (params.view as View) : "today"
   const categoryId = typeof params.cat === "string" ? params.cat : null
 
-  const [settings, categories, open, done] = await Promise.all([
+  const [settings, categories, open, done, letGo] = await Promise.all([
     getSettings(),
     listCategories(),
     listOpenTasks(),
     view === "done" ? listDoneTasks() : Promise.resolve([]),
+    view === "done" ? listLetGoTasks() : Promise.resolve([]),
   ])
   const today = todayIn(settings.timezone)
 
@@ -89,6 +91,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
         quickAddDue={view === "done" ? undefined : view === "today" ? today : null}
       />
       )}
+      {view === "done" && <LetGoList tasks={letGo} />}
       <PageQuote context="tasks" />
     </>
   )

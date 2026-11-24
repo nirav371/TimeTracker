@@ -36,6 +36,8 @@ type Props = {
   defaults: string[]
   /** Open in edit mode (the palette links here with ?customize=1). */
   startEditing?: boolean
+  /** Today follows your day: widgets that rest now (view mode only; Customize shows them all). */
+  resting?: { ids: string[]; part: string; showingAll: boolean }
 }
 
 /**
@@ -43,14 +45,16 @@ type Props = {
  * widgets to arrange them, make them half or full width (desktop), hide them,
  * or bring hidden ones back. Done saves; Cancel leaves everything as it was.
  */
-export function DashboardBoard({ device, header, slots, nodes, defaults, startEditing = false }: Props) {
+export function DashboardBoard({ device, header, slots, nodes, defaults, startEditing = false, resting }: Props) {
   const [editing, setEditing] = useState(startEditing)
   const [draft, setDraft] = useState(slots)
   const { pending, run } = useAction()
   const router = useRouter()
   const desktop = device === "desktop"
 
-  const visible = slots.filter((s) => s.available && !s.hidden)
+  const showable = slots.filter((s) => s.available && !s.hidden)
+  const quiet = resting && !resting.showingAll ? showable.filter((s) => resting.ids.includes(s.id)) : []
+  const visible = showable.filter((s) => !quiet.includes(s))
   const spans = widgetSpans(visible)
 
   function begin() {
@@ -106,6 +110,22 @@ export function DashboardBoard({ device, header, slots, nodes, defaults, startEd
                 {nodes[s.id]}
               </div>
             ))}
+          </div>
+        )}
+        {resting && (quiet.length > 0 || resting.showingAll) && (
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
+            {resting.showingAll ? (
+              <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/today" scroll={false} />}>
+                Just what fits {resting.part}
+              </Button>
+            ) : (
+              <>
+                <span>Showing what fits {resting.part}.</span>
+                <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/today?all=1" scroll={false} />}>
+                  Show everything ({quiet.length} more)
+                </Button>
+              </>
+            )}
           </div>
         )}
       </>

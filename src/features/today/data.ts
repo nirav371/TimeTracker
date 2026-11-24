@@ -11,6 +11,8 @@ import type { Capture } from "@/lib/captures"
 import { getReview } from "@/features/review/queries"
 import { appliedRoutineIds, listRoutines, playedRoutineIds } from "@/features/routines/queries"
 import { dayPart, type DayPart } from "@/lib/routine-player"
+import { getReflection, type GoodThings, type Shutdown } from "@/features/reflections/queries"
+import { freshStart } from "@/lib/reflection"
 import { getEnabledFeatures, getSettings, listCategories, type AppSettings } from "@/features/settings/queries"
 import { listDoneTasks, listOpenTasks, listUnscheduledTaskIds } from "@/features/tasks/queries"
 import { listTop3 } from "@/features/top3/queries"
@@ -64,6 +66,11 @@ export type TodayData = {
   /** Today's Top 3, and yesterday's unfinished ones to carry over. */
   top3: Task[]
   top3CarryOver: Task[]
+  /** Tonight's shutdown, once the day is closed, and today's three good things. */
+  shutdown: Shutdown | null
+  goodThings: GoodThings | null
+  /** The part of the day now: what an adaptive Today shows. */
+  part: DayPart
   /** The routine for this part of the day (or the next one today), not yet played. */
   routineNow: { routine: Routine; part: DayPart; later: boolean } | null
   /** How automatic each active habit is becoming, strongest first (while Habit strength is on). */
@@ -112,6 +119,10 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     logging && shows("timelog") ? recentActivities(4) : Promise.resolve([]),
   ])
   const played = playing ? await playedRoutineIds(start, end) : new Set<string>()
+  const [shutdown, goodThings] = await Promise.all([
+    has("shutdown") ? getReflection("shutdown", today) : Promise.resolve(null),
+    has("gratitude") ? getReflection("gratitude", today) : Promise.resolve(null),
+  ])
 
   const gaps = logging ? findGaps(dayWindow(today, tz, settings, now), coveredIntervals({ blocks, focus, entries, now })) : []
 
@@ -181,6 +192,8 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     top3: { picked: top3.length, done: top3.filter((t) => t.status === "done").length },
     importantUnscheduled: open.filter((t) => isImportant(t) && !isUrgent(t, today) && unscheduledIds.has(t.id)).length,
     timer: running ? { title: running.title, minutes: minutesBetween(running.startedAt, now) } : null,
+    shutdownDone: shutdown !== null,
+    freshStart: has("fresh-start") ? freshStart(today, settings.weekStart) : null,
     untrackedMinutes: logging ? untrackedMinutes(gaps) : undefined,
   })
 
@@ -214,6 +227,9 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     top3CarryOver: top3Yesterday.filter((t) => t.status !== "done" && !top3.some((p) => p.id === t.id)),
     timelog: { running, recent, untracked: untrackedMinutes(gaps), entries },
     strengths,
+    shutdown,
+    goodThings,
+    part: dayPart(minutesOfDay(now, tz)),
     routineNow: playing ? pickRoutine(routines, today, minutesOfDay(now, tz), played) : null,
   }
 }

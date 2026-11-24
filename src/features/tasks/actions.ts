@@ -22,3 +22,8 @@ export async function setTaskStatus(taskId: string, status: "todo" | "doing" | "
 export async function deleteTask(taskId: string) {
   return runCommand(commands.deleteTask, { id: taskId })
 }
+
+/** Lets a task go on purpose, or brings it back. */
+export async function letGoTask(taskId: string, letGo: boolean) {
+  return runCommand(commands.letGoTask, { id: taskId, letGo })
+}

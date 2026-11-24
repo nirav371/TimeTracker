@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { FEATURES } from "@/content/features"
 import { resolveLayout } from "./layout"
 import { DEFAULT_DASHBOARD, parsePrefs, type DashboardLayout } from "./prefs"
-import { arrangeWidgets, visibleWidgets, WIDGET_IDS, widgetFeatures, WIDGETS, widgetSpans } from "./widgets"
+import { arrangeWidgets, visibleWidgets, WIDGET_IDS, widgetFeatures, WIDGETS, widgetSpans, WIDGET_PARTS, restingWidgets } from "./widgets"
 
 const all = FEATURES.map((f) => f.key)
 const ids = (list: { id: string }[]) => list.map((w) => w.id)
@@ -108,6 +108,14 @@ describe("dashboard preferences", () => {
     expect(parsePrefs({}).money).toEqual({ hourlyRate: null, currency: "INR" })
     expect(parsePrefs({ money: { hourlyRate: 900, currency: "USD" } }).money).toEqual({ hourlyRate: 900, currency: "USD" })
     expect(parsePrefs({ money: { hourlyRate: -5, currency: "XYZ" } }).money).toEqual({ hourlyRate: null, currency: "INR" })
+  })
+})
+
+describe("today follows your day", () => {
+  it("gives every widget a part of the day, and keeps the Guide and Top 3 all day", () => {
+    for (const id of WIDGET_IDS) expect(WIDGET_PARTS[id].length, id).toBeGreaterThan(0)
+    expect(restingWidgets(["guide", "top3", "evening", "now"], "morning")).toEqual(["evening"])
+    expect(restingWidgets(["guide", "top3", "evening", "now"], "evening")).toEqual(["now"])
   })
 })
 

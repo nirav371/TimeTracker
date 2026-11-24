@@ -63,6 +63,20 @@ export const setTaskStatus = defineCommand({
   },
 })
 
+export const letGoTask = defineCommand({
+  name: "tasks.letGo",
+  title: "Let a task go",
+  description:
+    "Lets a task go on purpose (letGo true): it leaves every open list but isn't deleted, and can be brought back (letGo false). Use for tasks you no longer mean to do.",
+  feature: "tasks",
+  kind: "write",
+  input: z.object({ id, letGo: z.boolean() }),
+  run: async ({ id: taskId, letGo }) => {
+    await getSql()`update tasks set let_go_at = ${letGo ? new Date() : null} where id = ${taskId}`
+    return null
+  },
+})
+
 export const deleteTask = defineCommand({
   name: "tasks.delete",
   title: "Delete a task",
@@ -76,4 +90,4 @@ export const deleteTask = defineCommand({
   },
 })
 
-export const TASK_COMMANDS = [createTask, updateTask, setTaskStatus, deleteTask]
+export const TASK_COMMANDS = [createTask, updateTask, setTaskStatus, deleteTask, letGoTask]

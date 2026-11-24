@@ -1,4 +1,5 @@
 import { formatDuration, minutesBetween, minutesOfDay } from "./time"
+import { FRESH_START_LABEL, type FreshStart } from "./reflection"
 
 // The Guide: plain rules that read today's data and suggest what to do next.
 // Each suggestion cites the research it rests on (src/content/science.ts) and
@@ -52,6 +53,10 @@ export type GuideInput = {
   timer?: { title: string; minutes: number } | null
   /** Untracked minutes in today's gaps so far (time log). */
   untrackedMinutes?: number
+  /** Today's evening shutdown is done. */
+  shutdownDone?: boolean
+  /** Today starts a new week, month or year (fresh-start prompts). */
+  freshStart?: FreshStart | null
 }
 
 /** Habit strength at which a tiny habit is offered to grow. */
@@ -171,7 +176,18 @@ export function guide(input: GuideInput): Suggestion[] {
   }
 
   // Evening review.
-  if (has("review") && !input.hasDailyReview && minute >= 19 * 60) {
+  // With the evening shutdown on, it replaces the plain evening review.
+  if (has("shutdown") && !input.shutdownDone && minute >= Math.min(19 * 60, (input.dayEndHour - 3) * 60)) {
+    out.push({
+      id: "close-the-day",
+      tone: "nudge",
+      title: "Close the day",
+      body: `Two minutes: sort what's still open and pick tomorrow's Top 3${has("gratitude") ? ", then three good things" : ""}. Then let today rest.`,
+      action: { label: "Close the day", href: "/evening" },
+      science: ["masicampo-baumeister-2011-plan-making", "wendsche-2017-detachment-meta"],
+      priority: 56,
+    })
+  } else if (!has("shutdown") && has("review") && !input.hasDailyReview && minute >= 19 * 60) {
     out.push({
       id: "evening-review",
       tone: "nudge",
@@ -233,6 +249,22 @@ export function guide(input: GuideInput): Suggestion[] {
       action: { label: "Open the matrix", href: "/tasks?view=matrix" },
       science: ["zhu-2018-mere-urgency", "gollwitzer-sheeran-2006-ii-meta"],
       priority: 48,
+    })
+  }
+
+  // A new week, month or year: a natural moment to begin something.
+  if (input.freshStart && minute < 14 * 60) {
+    const week = input.freshStart === "week"
+    out.push({
+      id: "fresh-start",
+      tone: "nudge",
+      title: `${FRESH_START_LABEL[input.freshStart]}, a fresh start`,
+      body: week
+        ? `New beginnings make it easier to start. What's one thing this week could be about?${has("woop") ? " A WOOP plan takes five minutes." : ""}`
+        : "New beginnings make it easier to start. Is there one thing you'd like to begin now?",
+      action: { label: week ? "Plan the week" : "Review", href: "/review?period=week" },
+      science: ["dai-2014-fresh-start"],
+      priority: 46,
     })
   }
 

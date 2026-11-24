@@ -110,6 +110,21 @@ describe("guide", () => {
     expect(ids({ habits: [{ ...habit, strength: 0.7, tinyVersion: null }], enabled })).not.toContain("grow-habit")
   })
 
+  it("offers to close the day in the evening, instead of the plain review", () => {
+    const enabled = ["dashboard", "review", "shutdown", "gratitude"]
+    expect(ids({ now: at(20), enabled })).toContain("close-the-day")
+    expect(ids({ now: at(20), enabled })).not.toContain("evening-review")
+    expect(ids({ now: at(20), enabled, shutdownDone: true })).not.toContain("close-the-day")
+    expect(ids({ now: at(15), enabled })).not.toContain("close-the-day")
+    expect(ids({ now: at(20), enabled: ["dashboard", "review"] })).toContain("evening-review")
+  })
+
+  it("marks a fresh start in the morning", () => {
+    expect(guide(input({ freshStart: "week", now: at(9) })).find((s) => s.id === "fresh-start")?.title).toBe("A new week, a fresh start")
+    expect(ids({ freshStart: "week", now: at(16) })).not.toContain("fresh-start")
+    expect(ids({ freshStart: null })).not.toContain("fresh-start")
+  })
+
   it("asks about a timer left running for hours, not a normal one", () => {
     const long = guide(input({ timer: { title: "Report", minutes: 5 * 60 + 10 } })).find((s) => s.id === "timer-long")
     expect(long?.title).toBe("Your timer has been running for 5h 10m")

@@ -1,6 +1,7 @@
 import type { FeatureKey } from "@/content/features"
 import type { Layout } from "./layout"
 import type { DashboardLayout, WidgetSize } from "./prefs"
+import type { DayPart } from "./routine-player"
 
 // Dashboard widget registry. Today renders the widgets listed here, in your
 // saved order. To add a widget: add an entry here and its renderer in
@@ -35,6 +36,7 @@ export const WIDGETS = [
   { id: "inbox", label: "Inbox & reminders", description: "Reminders due today and what's waiting in your inbox, sorted in a tap.", feature: ["capture", "reminders"], size: "half" },
   { id: "habits", label: "Habits", description: "Today's habits as check-offs.", feature: "habits", size: "half" },
   { id: "habit-strength", label: "Habit strength", description: "How automatic each habit is becoming, from your check-ins.", feature: "habit-strength", size: "half" },
+  { id: "evening", label: "Close the day", description: "The evening shutdown: sort what's open, pick tomorrow's Top 3, three good things.", feature: "shutdown", size: "half" },
   { id: "wins", label: "Small wins", description: "Everything you finished today. Progress you can see keeps you going.", feature: "dashboard", size: "half" },
   { id: "week", label: "This week", description: "Tracked time per day and habit consistency for the week.", feature: "insights", size: "full" },
 ] as const satisfies readonly WidgetDef[]
@@ -43,7 +45,7 @@ export const WIDGETS = [
  * The phone's default order: what matters right now first, thumb-first.
  * Widgets you have arranged yourself keep your order.
  */
-const PHONE_ORDER = ["now", "top3", "habits", "routine", "timelog", "inbox", "guide", "tasks", "moment", "schedule", "focus", "habit-strength", "wins", "stats", "week"]
+const PHONE_ORDER = ["now", "top3", "habits", "routine", "timelog", "inbox", "guide", "tasks", "moment", "schedule", "focus", "habit-strength", "evening", "wins", "stats", "week"]
 
 export type Widget = (typeof WIDGETS)[number]
 export type WidgetId = Widget["id"]
@@ -109,4 +111,36 @@ export function visibleWidgets(layout: DashboardLayout, enabled: readonly string
   return arrangeWidgets(layout, enabled, device)
     .filter((s) => s.available && !s.hidden)
     .map((s) => ({ id: s.widget.id, label: s.widget.label, size: s.size }))
+}
+
+const ALL_DAY: readonly DayPart[] = ["morning", "afternoon", "evening"]
+
+/**
+ * "Today follows your day": the parts of the day each widget is for. Morning
+ * is for your routine and picking a Top 3, daytime for doing, evening for
+ * closing the day. Everything else is one tap away.
+ */
+export const WIDGET_PARTS: Record<WidgetId, readonly DayPart[]> = {
+  moment: ["morning", "evening"],
+  ribbon: ["morning", "afternoon"],
+  guide: ALL_DAY,
+  stats: ["evening"],
+  top3: ALL_DAY,
+  now: ["morning", "afternoon"],
+  routine: ALL_DAY,
+  focus: ["morning", "afternoon"],
+  timelog: ["afternoon", "evening"],
+  schedule: ["morning", "afternoon"],
+  tasks: ["afternoon"],
+  inbox: ALL_DAY,
+  habits: ["morning", "evening"],
+  "habit-strength": ["evening"],
+  evening: ["evening"],
+  wins: ["evening"],
+  week: ["evening"],
+}
+
+/** The widgets that rest at this part of the day (shown again with "Show everything"). */
+export function restingWidgets(ids: readonly WidgetId[], part: DayPart): WidgetId[] {
+  return ids.filter((id) => !WIDGET_PARTS[id].includes(part))
 }

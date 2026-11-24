@@ -104,6 +104,12 @@ Importance and urgency come from data tasks already have ([`src/lib/priorities.t
 
 The routine player's rules are pure ([`src/lib/routine-player.ts`](../src/lib/routine-player.ts)): `begin`, `tick`, `pause`, `resume`, `finishStep`, `skip`, `back`, all given "now" in ms. Reuse them for any timed sequence. Sounds come from `AmbientSound` in [`src/lib/ambient-sound.ts`](../src/lib/ambient-sound.ts): call `unlock()` from a tap first, then `play("water" | "birds" | "wind")` and `chime()`; `speak(text)` reads aloud. Keep the screen on with `useWakeLock(active)`. Log a finished run with the `routines.logRun` command.
 
+## Reflection rituals and a calmer Today
+
+- Rituals live in `reflections` (one row per kind and date): read with `getReflection(kind, date)` from [`src/features/reflections/queries.ts`](../src/features/reflections/queries.ts); write with the commands `evening.closeDay`, `gratitude.save`, `woop.save` and `sweep.keep`. Weekly ones use the week's start as their date.
+- Let a task go with `tasks.letGo` (it keeps the task; `listOpenTasks` already leaves it out). Bring it back with `letGo: false`.
+- A new widget for an adaptive Today needs its parts of the day in `WIDGET_PARTS` ([`src/lib/widgets.ts`](../src/lib/widgets.ts)); the tests fail until it has one.
+
 ## Count tracked time
 
 Tracked time has three sources: planned blocks marked done, focus sessions, and time-log entries ([`src/lib/insights.ts`](../src/lib/insights.ts), [`src/lib/timelog.ts`](../src/lib/timelog.ts)).

@@ -6,7 +6,7 @@ import { WIDGET_RENDERERS } from "@/features/today/widgets"
 import { featureLabel } from "@/lib/features"
 import { formatDateLabel, minutesOfDay } from "@/lib/time"
 import { DEFAULT_DASHBOARD } from "@/lib/prefs"
-import { arrangeWidgets, widgetFeatures } from "@/lib/widgets"
+import { arrangeWidgets, restingWidgets, widgetFeatures } from "@/lib/widgets"
 
 export const metadata: Metadata = { title: "Today" }
 
@@ -18,6 +18,7 @@ function greeting(minutes: number) {
 }
 
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
+const PART_WORDS = { morning: "this morning", afternoon: "this afternoon", evening: "this evening" } as const
 
 export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const params = await searchParams
@@ -58,6 +59,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
       slots={slots}
       nodes={nodes}
       defaults={arrangeWidgets(DEFAULT_DASHBOARD, enabled, layout).map((s) => s.widget.id)}
+      resting={
+        enabled.includes("adaptive-today")
+          ? { ids: restingWidgets(widgets.map((w) => w.id), data.part), part: PART_WORDS[data.part], showingAll: params.all === "1" }
+          : undefined
+      }
       header={
         <div>
           <p className="text-sm font-medium text-muted-foreground">{formatDateLabel(today, { weekday: "long", day: "numeric", month: "long" })}</p>

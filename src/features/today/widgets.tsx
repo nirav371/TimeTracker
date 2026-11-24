@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, Check, CircleCheck, Coffee, Compass, PartyPopper, Play, Sparkles, Timer, Trophy } from "lucide-react"
+import { ArrowRight, Check, CircleCheck, Coffee, Compass, Moon, PartyPopper, Play, Sparkles, Timer, Trophy } from "lucide-react"
 import { QuoteRotator } from "@/components/quotes/quote-rotator"
 import { StatTile } from "@/components/shared"
 import { WhyThisWorks } from "@/components/science/why-this-works"
@@ -437,6 +437,38 @@ function RoutineWidget({ routineNow }: TodayData) {
   )
 }
 
+function EveningWidget({ shutdown, goodThings, tz, enabled }: TodayData) {
+  const gratitude = enabled.includes("gratitude")
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Close the day</CardTitle>
+        <CardDescription>
+          {shutdown
+            ? `Closed at ${formatTime(new Date(shutdown.closedAt), tz)}. Rest well.`
+            : `Two minutes: sort what's open and pick tomorrow's Top 3${gratitude ? ", then three good things" : ""}.`}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {goodThings && goodThings.items.length > 0 && (
+          <ul className="grid gap-1 text-sm">
+            {goodThings.items.map((item, i) => (
+              <li key={i} className="flex items-start gap-2">
+                <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button variant={shutdown ? "outline" : "default"} className="justify-self-start" nativeButton={false} render={<Link href="/evening" />}>
+          <Moon />
+          {shutdown ? "Look again" : "Close the day"}
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
 export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> = {
   moment: MomentWidget,
   ribbon: RibbonWidget,
@@ -452,6 +484,7 @@ export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> 
   tasks: TasksWidget,
   habits: HabitsWidget,
   "habit-strength": HabitStrengthWidget,
+  evening: EveningWidget,
   wins: WinsWidget,
   week: WeekWidget,
 }

@@ -8,7 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { loadInsights } from "@/features/insights/queries"
 import { ReviewForm } from "@/features/review/components/review-form"
 import { getReview, listReviews } from "@/features/review/queries"
-import { getSettings, requireFeature } from "@/features/settings/queries"
+import { getEnabledFeatures, getSettings, requireFeature } from "@/features/settings/queries"
+import { getReflection } from "@/features/reflections/queries"
+import { SweepCard, WoopCard } from "@/features/reflections/components/week-rituals"
+import { listStaleTasks } from "@/features/tasks/queries"
 import { addDays, formatDateLabel, formatDuration, isIsoDate, startOfWeek, today as todayIn } from "@/lib/time"
 import type { ReviewPeriod } from "@/lib/types"
 import { PageQuote } from "@/components/quotes/page-quote"
@@ -19,7 +22,7 @@ export const metadata: Metadata = { title: "Review" }
 export default async function ReviewPage({ searchParams }: PageProps<"/review">) {
   await requireFeature("review")
   const params = await searchParams
-  const settings = await getSettings()
+  const [settings, enabled] = await Promise.all([getSettings(), getEnabledFeatures()])
   const today = todayIn(settings.timezone)
   const period: ReviewPeriod = params.period === "day" ? "day" : "week"
   const date = isIsoDate(params.date) ? params.date : today
@@ -28,6 +31,12 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
   const step = period === "week" ? 7 : 1
 
   const [review, history, r] = await Promise.all([getReview(period, start), listReviews(), loadInsights(start, end)])
+  // Weekly rituals: the WOOP plan, and (this week only) the let-it-go sweep.
+  const thisWeek = period === "week" && start === startOfWeek(today, settings.weekStart)
+  const woopOn = period === "week" && enabled.includes("woop")
+  const sweepOn = thisWeek && enabled.includes("let-go")
+  const [woop, sweep] = await Promise.all([woopOn ? getReflection("woop", start) : Promise.resolve(null), sweepOn ? getReflection("sweep", start) : Promise.resolve(null)])
+  const stale = sweepOn ? await listStaleTasks(21, sweep?.kept ?? []) : []
   const href = (p: ReviewPeriod, d: string) => `/review?period=${p}&date=${d}`
   const label =
     period === "week"
@@ -124,6 +133,13 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
           </CardContent>
         </Card>
       </div>
+
+      {(woopOn || sweepOn) && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          {woopOn && <WoopCard key={start} weekStart={start} woop={woop} />}
+          {sweepOn && <SweepCard key={start} weekStart={start} tasks={stale} today={today} tz={settings.timezone} />}
+        </div>
+      )}
       <PageQuote context="review" />
     </>
   )
