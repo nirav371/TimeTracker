@@ -111,6 +111,8 @@ export type Routine = {
   name: string
   daysOfWeek: number[]
   defaultStart: string // "HH:MM:SS"
+  /** A nudge at its start time (with notifications on). */
+  remind: boolean
   items: RoutineItem[]
 }
 

@@ -1,4 +1,6 @@
+import { habitSince } from "./streaks"
 import { addDays, dayOfWeek } from "./time"
+import type { Habit, HabitLog } from "./types"
 
 // Habit strength: how automatic a habit is likely becoming, from your
 // check-ins. Modelled on Lally et al. (2010): automaticity rises along a curve
@@ -92,4 +94,12 @@ export function habitStrength({ daysOfWeek, targetPerDay, counts, rest, since, t
     }
   }
   return { value, stage: stageOf(value), daysToGo: daysToAutomatic(value), missedInARow: misses }
+}
+
+/** A habit's strength from its whole log (every habit's logs may be passed in). */
+export function strengthFromLogs(habit: Pick<Habit, "id" | "daysOfWeek" | "targetPerDay" | "createdAt">, logs: HabitLog[], tz: string, today: string): Strength {
+  const own = logs.filter((l) => l.habitId === habit.id)
+  const counts = new Map(own.map((l) => [l.date, l.count]))
+  const rest = new Set(own.filter((l) => l.excused).map((l) => l.date))
+  return habitStrength({ daysOfWeek: habit.daysOfWeek, targetPerDay: habit.targetPerDay, counts, rest, since: habitSince(habit.createdAt, counts, tz), today })
 }

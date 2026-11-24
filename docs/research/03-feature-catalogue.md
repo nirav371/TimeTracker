@@ -26,7 +26,7 @@ Since you asked for everything, set your install to **Everything** and switch of
 | Important / urgent matrix | `matrix` | Plan | on | 5 | Mere urgency effect (Zhu et al. 2018); Eisenhower 1954 as a rule of thumb |
 | Estimate nudges | `estimates` | Plan | on | 5 | Planning fallacy (Buehler et al. 1994); unpacking (Kruger & Evans 2004); segmentation (Forsyth & Burt 2008) |
 | Capture inbox | `capture` | Plan | on | 4 | Cognitive offloading (Risko & Gilbert 2016); plan-making (Masicampo & Baumeister 2011) |
-| Reminders | `reminders` | Plan | on | 4, 10 | Batching (Fitz et al. 2019); cue-based recall (Einstein & McDaniel 1990) |
+| Reminders | `reminders` | Plan | on | 4, 10 | Batching (Fitz et al. 2019; Kushlev & Dunn 2015); cue-based recall (Einstein & McDaniel 1990). Subplan 10 adds push, digests and a daily limit |
 | Reminders that fade | `fading-reminders` | Plan | on | 10 | Reminders hold back habits, while cues from your day build them (Stawarz 2015); reminders and streaks create dependency (Renfree 2016) |
 | Routines | `routines` | Plan | on | built | Context-stable habits (Wood & Rünger 2016); endowed progress (Nunes & Drèze 2006) |
 | Time log | `timelog` | Do | on | 6 | Progress monitoring, d = 0.40 (Harkin 2016); recall is unreliable (Parry 2021); day reconstruction (Kahneman 2004) |

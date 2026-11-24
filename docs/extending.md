@@ -117,6 +117,14 @@ The routine player's rules are pure ([`src/lib/routine-player.ts`](../src/lib/ro
 - `bestHours(samples, checkins, tz, fromHour, toHour)` returns minutes, a focus-weighted score and average energy for each hour, and the best two-hour window once there are `BEST_HOURS_MIN_SESSIONS` sessions. Load samples with `listFocusSamples(start, end)`.
 - Link to the break with `/break?from=<path>`, so leaving it returns there.
 
+## Send a nudge
+
+Nudges are planned, not queued: every dispatcher run (`/api/notifications/dispatch`, see [notifications.md](notifications.md)) works out what is due from your data.
+- The rules are pure, in [`src/lib/nudges.ts`](../src/lib/nudges.ts): `planDay(input)` lists the day's nudges, `dueNow(...)` picks what to send at a moment within the daily limit, and `habitNudge` decides how a habit is nudged as it grows. Add a new kind there, with a stable `key` per thing and day, so it is never sent twice.
+- `loadNudgeInput` ([`src/features/notifications/queries.ts`](../src/features/notifications/queries.ts)) gathers the input; feed new data in there. The Today widget uses the same plan, so it shows exactly what will happen.
+- Only app-initiated nudges count toward the limit (`counted: true`). Something the user set for a time, like a note's reminder, should not count.
+- Sending goes through `deliver(devices, payload)`; the service worker ([`public/sw.js`](../public/sw.js)) shows it, or posts it to the open app as a quiet note. Payload URLs must be paths inside the app.
+
 ## Count tracked time
 
 Tracked time has three sources: planned blocks marked done, focus sessions, and time-log entries ([`src/lib/insights.ts`](../src/lib/insights.ts), [`src/lib/timelog.ts`](../src/lib/timelog.ts)).

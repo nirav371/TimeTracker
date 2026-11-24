@@ -50,6 +50,7 @@ export function HabitBoard({
   today,
   weekStart,
   cuesOn,
+  nudgesOn = false,
 }: {
   items: HabitCardData[]
   archived: Habit[]
@@ -58,6 +59,8 @@ export function HabitBoard({
   weekStart: number
   /** When–then plans switched on. */
   cuesOn: boolean
+  /** Reminders on: a habit's time brings a nudge. */
+  nudgesOn?: boolean
 }) {
   const due = items.filter((i) => i.dueToday)
   const [dialog, setDialog] = useState<HabitDialogState>(null)
@@ -126,7 +129,7 @@ export function HabitBoard({
         </div>
       )}
 
-      <HabitDialog state={dialog} onClose={() => setDialog(null)} categories={categories} weekStart={weekStart} habits={items.map((i) => i.habit)} cuesOn={cuesOn} />
+      <HabitDialog state={dialog} onClose={() => setDialog(null)} categories={categories} weekStart={weekStart} habits={items.map((i) => i.habit)} cuesOn={cuesOn} nudgesOn={nudgesOn} />
     </>
   )
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, Check, CircleCheck, Coffee, Compass, Moon, PartyPopper, Play, Sparkles, Timer, Trophy } from "lucide-react"
+import { ArrowRight, BellRing, Check, CircleCheck, Coffee, Compass, Moon, PartyPopper, Play, Sparkles, Timer, Trophy } from "lucide-react"
 import { QuoteRotator } from "@/components/quotes/quote-rotator"
 import { StatTile } from "@/components/shared"
 import { WhyThisWorks } from "@/components/science/why-this-works"
@@ -16,6 +16,7 @@ import { blockActualMinutes } from "@/lib/insights"
 import { cn } from "@/lib/utils"
 import { dayOfWeek, formatDuration, formatTime, minutesBetween, WEEKDAY_SHORT } from "@/lib/time"
 import type { WidgetId } from "@/lib/widgets"
+import type { NudgeStatus, QuietHabit } from "@/lib/nudges"
 import { InboxWidget } from "@/features/captures/components/inbox-widget"
 import { Top3Card } from "@/features/top3/components/top3-card"
 import { TimerCard } from "@/features/timelog/components/timer-card"
@@ -484,6 +485,56 @@ function CheckinWidget({ lastCheckin, tz, enabled }: TodayData) {
   )
 }
 
+const NUDGE_STATUS: Record<NudgeStatus, string | null> = { sent: "Sent", held: "Held back", failed: "Didn't arrive", missed: "Missed", coming: null }
+
+function quietLine(quiet: QuietHabit[]): string {
+  const strong = quiet.filter((q) => q.why === "strong").map((q) => q.name)
+  const routine = quiet.filter((q) => q.why === "routine").map((q) => q.name)
+  return [strong.length ? `Stepped back as they grew stronger: ${strong.join(", ")}.` : null, routine.length ? `Covered by a routine: ${routine.join(", ")}.` : null]
+    .filter(Boolean)
+    .join(" ")
+}
+
+function NudgesWidget({ nudges, tz }: TodayData) {
+  if (!nudges) return null
+  const { items, quiet, used, budget, devices, configured } = nudges
+  // The last couple that already happened, then what's coming.
+  const past = items.filter((i) => i.status !== "coming").slice(-2)
+  const shown = [...past, ...items.filter((i) => i.status === "coming")].slice(0, 5)
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Nudges today</CardTitle>
+        <CardDescription>{devices ? `${used} of ${budget} used · on ${devices} ${devices === 1 ? "device" : "devices"}` : "What would reach you, once a device is on."}</CardDescription>
+        <LinkAction href="/settings?tab=notifications">Settings</LinkAction>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {shown.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nothing left to nudge you about today.</p>
+        ) : (
+          <ul className="grid gap-1.5" aria-label="Today's nudges">
+            {shown.map(({ nudge, status }) => (
+              <li key={nudge.key} className={cn("flex items-center gap-3 text-sm", status !== "coming" && "text-muted-foreground")}>
+                <span className="w-11 shrink-0 text-muted-foreground tabular-nums">{formatTime(nudge.at, tz)}</span>
+                <span className="min-w-0 flex-1 truncate">{nudge.title}</span>
+                {NUDGE_STATUS[status] && <span className="shrink-0 text-xs">{NUDGE_STATUS[status]}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {quiet.length > 0 && <p className="text-xs text-muted-foreground">{quietLine(quiet)}</p>}
+        {devices === 0 && configured && (
+          <Button variant="outline" size="sm" className="justify-self-start" nativeButton={false} render={<Link href="/settings?tab=notifications" />}>
+            <BellRing />
+            Turn on for this device
+          </Button>
+        )}
+        <WhyThisWorks ids={["stawarz-2015-habit-apps", "fitz-2019-batching"]} label="Why so few" />
+      </CardContent>
+    </Card>
+  )
+}
+
 export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> = {
   moment: MomentWidget,
   ribbon: RibbonWidget,
@@ -494,6 +545,7 @@ export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> 
   now: NowWidget,
   routine: RoutineWidget,
   checkin: CheckinWidget,
+  nudges: NudgesWidget,
   focus: FocusWidget,
   timelog: TimelogWidget,
   schedule: ScheduleWidget,

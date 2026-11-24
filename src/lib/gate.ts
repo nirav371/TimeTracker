@@ -30,7 +30,8 @@ export async function expectedToken(): Promise<string | null> {
 
 /** Constant-time comparison of two strings via their HMACs. */
 export async function safeEqual(a: string, b: string): Promise<boolean> {
-  const key = process.env.COOKIE_SECRET ?? "compare"
+  // An empty secret (the gate is off in local development) would be a zero-length HMAC key, which Web Crypto rejects.
+  const key = process.env.COOKIE_SECRET || "compare"
   const [ha, hb] = await Promise.all([hmacHex(key, a), hmacHex(key, b)])
   let diff = 0
   for (let i = 0; i < ha.length; i++) diff |= ha.charCodeAt(i) ^ hb.charCodeAt(i)

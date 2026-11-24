@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { useAction } from "@/hooks/use-action"
 import { describeDays, formatClock, formatDuration, parseClock } from "@/lib/time"
@@ -34,9 +35,11 @@ type Props = {
   habits: Habit[]
   /** Play a routine switched on. */
   canPlay: boolean
+  /** Reminders on: a routine can nudge you at its start time. */
+  canRemind?: boolean
 }
 
-export function RoutineBoard({ routines, categories, today, weekStart, habits, canPlay }: Props) {
+export function RoutineBoard({ routines, categories, today, weekStart, habits, canPlay, canRemind = false }: Props) {
   const habitNames = new Map(habits.map((h) => [h.id, h.name]))
   const [routineDialog, setRoutineDialog] = useState<{ routine?: Routine } | null>(null)
   const [itemDialog, setItemDialog] = useState<{ routineId: string; item?: RoutineItem } | null>(null)
@@ -159,7 +162,7 @@ export function RoutineBoard({ routines, categories, today, weekStart, habits, c
 
       <Dialog open={routineDialog !== null} onOpenChange={(o) => !o && setRoutineDialog(null)}>
         {routineDialog && (
-          <RoutineForm key={routineDialog.routine?.id ?? "new"} routine={routineDialog.routine} weekStart={weekStart} onDone={() => setRoutineDialog(null)} />
+          <RoutineForm key={routineDialog.routine?.id ?? "new"} routine={routineDialog.routine} weekStart={weekStart} canRemind={canRemind} onDone={() => setRoutineDialog(null)} />
         )}
       </Dialog>
       <Dialog open={itemDialog !== null} onOpenChange={(o) => !o && setItemDialog(null)}>
@@ -172,11 +175,12 @@ export function RoutineBoard({ routines, categories, today, weekStart, habits, c
   )
 }
 
-function RoutineForm({ routine, weekStart, onDone }: { routine?: Routine; weekStart: number; onDone: () => void }) {
+function RoutineForm({ routine, weekStart, canRemind, onDone }: { routine?: Routine; weekStart: number; canRemind: boolean; onDone: () => void }) {
   const [form, setForm] = useState({
     name: routine?.name ?? "",
     daysOfWeek: routine?.daysOfWeek ?? [0, 1, 2, 3, 4, 5, 6],
     defaultStart: routine?.defaultStart.slice(0, 5) ?? "06:00",
+    remind: routine?.remind ?? true,
   })
   const { pending, run } = useAction()
   return (
@@ -202,6 +206,15 @@ function RoutineForm({ routine, weekStart, onDone }: { routine?: Routine; weekSt
         <Field label="Usual start time" htmlFor="routine-start">
           <Input id="routine-start" type="time" value={form.defaultStart} onChange={(e) => setForm({ ...form, defaultStart: e.target.value })} required />
         </Field>
+        {canRemind && (
+          <label className="flex items-start justify-between gap-4 text-sm">
+            <span>
+              Remind me when it starts
+              <span className="block text-xs text-muted-foreground">One nudge for the whole routine, on the devices you turned on. It covers the habits inside it too.</span>
+            </span>
+            <Switch checked={form.remind} onCheckedChange={(remind) => setForm({ ...form, remind })} aria-label="Remind me when it starts" />
+          </label>
+        )}
       </form>
       <DialogFooter>
         <Button variant="outline" onClick={onDone}>

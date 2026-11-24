@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   title: { default: "TimeTracker", template: "%s · TimeTracker" },
   description: "Plan your days, build habits and see where your time goes.",
   robots: { index: false, follow: false },
+  // Opens full screen from the iPhone home screen (needed there for notifications).
+  appleWebApp: { capable: true, title: "TimeTracker", statusBarStyle: "default" },
 }
 
 export const viewport: Viewport = {

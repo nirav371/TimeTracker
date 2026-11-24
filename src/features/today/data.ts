@@ -15,6 +15,7 @@ import { getReflection, type GoodThings, type Shutdown } from "@/features/reflec
 import { freshStart } from "@/lib/reflection"
 import { listCheckins } from "@/features/checkins/queries"
 import { plainRows } from "@/lib/db"
+import { loadNudgesToday, type NudgesToday } from "@/features/notifications/queries"
 import type { CheckIn } from "@/lib/wellbeing"
 import { getEnabledFeatures, getSettings, listCategories, type AppSettings } from "@/features/settings/queries"
 import { listDoneTasks, listOpenTasks, listUnscheduledTaskIds } from "@/features/tasks/queries"
@@ -24,8 +25,8 @@ import { coveredIntervals, dayWindow, findGaps, untrackedMinutes } from "@/lib/t
 import { isImportant, isUrgent } from "@/lib/priorities"
 import { guide, type Suggestion } from "@/lib/guide"
 import { computeInsights, type Insights } from "@/lib/insights"
-import { isScheduled, habitSince } from "@/lib/streaks"
-import { habitStrength, type Strength } from "@/lib/habit-strength"
+import { isScheduled } from "@/lib/streaks"
+import { strengthFromLogs, type Strength } from "@/lib/habit-strength"
 import type { QuoteItem } from "@/lib/quotes"
 import { addDays, dateKey, minutesBetween, minutesOfDay, parseClock, rangeBounds, startOfWeek, today as todayIn } from "@/lib/time"
 import type { Category, FocusSession, Habit, Routine, Task, TimeBlock, TimeEntry } from "@/lib/types"
@@ -80,6 +81,8 @@ export type TodayData = {
   routineNow: { routine: Routine; part: DayPart; later: boolean } | null
   /** How automatic each active habit is becoming, strongest first (while Habit strength is on). */
   strengths: { habit: Habit; strength: Strength }[]
+  /** Today's nudges and the daily limit (while Reminders is on and the widget shows). */
+  nudges: NudgesToday | null
   /** Time log: the running timer, recent activities to restart, and untracked minutes so far today. */
   timelog: { running: TimeEntry | null; recent: Activity[]; untracked: number; entries: TimeEntry[] }
 }
@@ -124,10 +127,11 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     logging && shows("timelog") ? recentActivities(4) : Promise.resolve([]),
   ])
   const played = playing ? await playedRoutineIds(start, end) : new Set<string>()
-  const [shutdown, goodThings, checkins] = await Promise.all([
+  const [shutdown, goodThings, checkins, nudges] = await Promise.all([
     has("shutdown") ? getReflection("shutdown", today) : Promise.resolve(null),
     has("gratitude") ? getReflection("gratitude", today) : Promise.resolve(null),
     has("checkin") && shows("checkin") ? listCheckins(start, end) : Promise.resolve([]),
+    has("reminders") && shows("nudges") ? loadNudgesToday(now, settings, enabled) : Promise.resolve(null),
   ])
 
   const gaps = logging ? findGaps(dayWindow(today, tz, settings, now), coveredIntervals({ blocks, focus, entries, now })) : []
@@ -163,12 +167,7 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
   const history = strengthOn ? await listHabitLogs() : []
   const strengths = allHabits
     .filter(() => strengthOn)
-    .map((habit) => {
-      const own = history.filter((l) => l.habitId === habit.id)
-      const counts = new Map(own.map((l) => [l.date, l.count]))
-      const rest = new Set(own.filter((l) => l.excused).map((l) => l.date))
-      return { habit, strength: habitStrength({ daysOfWeek: habit.daysOfWeek, targetPerDay: habit.targetPerDay, counts, rest, since: habitSince(habit.createdAt, counts, tz), today }) }
-    })
+    .map((habit) => ({ habit, strength: strengthFromLogs(habit, history, tz, today) }))
     .sort((a, b) => b.strength.value - a.strength.value)
   const strengthOf = new Map(strengths.map((s) => [s.habit.id, s.strength.value]))
   const met = (h: Habit, c: Map<string, number>) => (c.get(h.id) ?? 0) >= h.targetPerDay
@@ -237,6 +236,7 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     shutdown,
     goodThings,
     lastCheckin: checkins.at(-1) ?? null,
+    nudges,
     part: dayPart(minutesOfDay(now, tz)),
     routineNow: playing ? pickRoutine(routines, today, minutesOfDay(now, tz), played) : null,
   })

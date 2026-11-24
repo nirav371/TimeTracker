@@ -35,6 +35,7 @@ export const WIDGETS = [
   { id: "schedule", label: "Schedule", description: "Today's time blocks, ready to tick off.", feature: "dashboard", size: "half" },
   { id: "tasks", label: "Focus on", description: "Tasks in progress, due today or overdue.", feature: "tasks", size: "half" },
   { id: "inbox", label: "Inbox & reminders", description: "Reminders due today and what's waiting in your inbox, sorted in a tap.", feature: ["capture", "reminders"], size: "half" },
+  { id: "nudges", label: "Nudges today", description: "What will reach your devices today, and how much of your daily limit is used.", feature: "reminders", size: "half" },
   { id: "habits", label: "Habits", description: "Today's habits as check-offs.", feature: "habits", size: "half" },
   { id: "habit-strength", label: "Habit strength", description: "How automatic each habit is becoming, from your check-ins.", feature: "habit-strength", size: "half" },
   { id: "evening", label: "Close the day", description: "The evening shutdown: sort what's open, pick tomorrow's Top 3, three good things.", feature: "shutdown", size: "half" },
@@ -46,7 +47,7 @@ export const WIDGETS = [
  * The phone's default order: what matters right now first, thumb-first.
  * Widgets you have arranged yourself keep your order.
  */
-const PHONE_ORDER = ["now", "top3", "habits", "routine", "checkin", "timelog", "inbox", "guide", "tasks", "moment", "schedule", "focus", "habit-strength", "evening", "wins", "stats", "week"]
+const PHONE_ORDER = ["now", "top3", "habits", "routine", "checkin", "timelog", "inbox", "guide", "tasks", "moment", "schedule", "focus", "habit-strength", "nudges", "evening", "wins", "stats", "week"]
 
 export type Widget = (typeof WIDGETS)[number]
 export type WidgetId = Widget["id"]
@@ -137,6 +138,8 @@ export const WIDGET_PARTS: Record<WidgetId, readonly DayPart[]> = {
   inbox: ALL_DAY,
   habits: ["morning", "evening"],
   "habit-strength": ["evening"],
+  // Evenings stay calm: by then there's little left to nudge.
+  nudges: ["morning", "afternoon"],
   evening: ["evening"],
   wins: ["evening"],
   week: ["evening"],

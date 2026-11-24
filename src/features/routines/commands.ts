@@ -8,7 +8,13 @@ import { resolveFeatures } from "@/lib/features"
 import { parseClock, rangeBounds } from "@/lib/time"
 import { routineSchedule } from "./schedule"
 
-export const routineFields = z.object({ name: title("Name"), daysOfWeek, defaultStart: clock })
+export const routineFields = z.object({
+  name: title("Name"),
+  daysOfWeek,
+  defaultStart: clock,
+  /** A nudge at the start time. Left out: on for a new routine, unchanged for an edit. */
+  remind: z.boolean().optional(),
+})
 export const stepFields = z.object({
   title: title(),
   durationMin: z.number().int().min(1).max(24 * 60),
@@ -24,14 +30,14 @@ export type RoutineItemInput = z.input<typeof stepFields>
 export const createRoutine = defineCommand({
   name: "routines.create",
   title: "Create a routine",
-  description: "Adds a routine: a named sequence of steps usually done on certain weekdays from a default start time (HH:MM).",
+  description: "Adds a routine: a named sequence of steps usually done on certain weekdays from a default start time (HH:MM), with a reminder at that time unless remind is false.",
   feature: "routines",
   kind: "write",
   input: routineFields,
   run: async (r) => {
     const [row] = await getSql()<{ id: string }[]>`
-      insert into routines (name, days_of_week, default_start)
-      values (${r.name}, ${r.daysOfWeek}::smallint[], ${r.defaultStart}::time)
+      insert into routines (name, days_of_week, default_start, remind)
+      values (${r.name}, ${r.daysOfWeek}::smallint[], ${r.defaultStart}::time, ${r.remind ?? true})
       returning id`
     return row.id
   },
@@ -40,13 +46,14 @@ export const createRoutine = defineCommand({
 export const updateRoutine = defineCommand({
   name: "routines.update",
   title: "Edit a routine",
-  description: "Replaces a routine's name, weekdays and default start time.",
+  description: "Replaces a routine's name, weekdays and default start time, and optionally whether it reminds you at that time.",
   feature: "routines",
   kind: "write",
   input: routineFields.extend({ id }),
   run: async (r) => {
     await getSql()`
-      update routines set name = ${r.name}, days_of_week = ${r.daysOfWeek}::smallint[], default_start = ${r.defaultStart}::time
+      update routines set name = ${r.name}, days_of_week = ${r.daysOfWeek}::smallint[], default_start = ${r.defaultStart}::time,
+        remind = coalesce(${r.remind ?? null}::boolean, remind)
       where id = ${r.id}`
     return null
   },

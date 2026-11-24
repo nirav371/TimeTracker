@@ -20,6 +20,21 @@ function greeting(minutes: number) {
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 const PART_WORDS = { morning: "this morning", afternoon: "this afternoon", evening: "this evening" } as const
 
+/**
+ * A component, not inline JSX: a plain element with several children passed
+ * straight into the (client) board drew React's "unique key" warning in
+ * development; a server component's output doesn't.
+ */
+function TodayHeader({ date, greeting, summary }: { date: string; greeting: string; summary: string }) {
+  return (
+    <div>
+      <p className="text-sm font-medium text-muted-foreground">{date}</p>
+      <h1 className="mt-1 font-heading text-3xl font-semibold tracking-tight md:text-4xl">{greeting}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{summary}</p>
+    </div>
+  )
+}
+
 export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const params = await searchParams
   const layout = await getLayout()
@@ -64,13 +79,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
           ? { ids: restingWidgets(widgets.map((w) => w.id), data.part), part: PART_WORDS[data.part], showingAll: params.all === "1" }
           : undefined
       }
-      header={
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">{formatDateLabel(today, { weekday: "long", day: "numeric", month: "long" })}</p>
-          <h1 className="mt-1 font-heading text-3xl font-semibold tracking-tight md:text-4xl">{greeting(minutesOfDay(now, tz))}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{summary.join(" · ")}</p>
-        </div>
-      }
+      header={<TodayHeader date={formatDateLabel(today, { weekday: "long", day: "numeric", month: "long" })} greeting={greeting(minutesOfDay(now, tz))} summary={summary.join(" · ")} />}
     />
   )
 }

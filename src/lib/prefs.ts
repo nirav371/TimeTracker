@@ -3,6 +3,7 @@ import { ACCENT_IDS, THEME_CHOICES } from "./themes"
 import { QUOTE_SOURCES, type QuoteSource } from "./quotes"
 import { LAYOUT_CHOICES, type Layout, type LayoutChoice } from "./layout"
 import { CURRENCIES, type Currency } from "./money"
+import { DEFAULT_NUDGE_PREFS, MAX_DIGESTS, type NudgePrefs } from "./nudges"
 
 // Preferences live in settings.prefs (jsonb). Reading is forgiving: anything
 // missing, unknown or invalid falls back to its default, so old data and new
@@ -117,14 +118,35 @@ export const moneyInput = z.object({
   currency: z.enum(CURRENCIES),
 })
 
+/** Notifications: how many nudges a day at most, and when the digests come. */
+export type NotificationPrefs = NudgePrefs
+export const DEFAULT_NOTIFICATIONS: NotificationPrefs = DEFAULT_NUDGE_PREFS
+const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/
+
+const notificationsSchema = z
+  .object({
+    budget: z.number().int().min(1).max(10).catch(DEFAULT_NOTIFICATIONS.budget),
+    digests: z.array(z.string().regex(HH_MM)).max(MAX_DIGESTS).catch(DEFAULT_NOTIFICATIONS.digests),
+  })
+  .catch(DEFAULT_NOTIFICATIONS)
+
+/** Strict input for saving notification settings. */
+export const notificationsInput = z.object({
+  budget: z.number().int().min(1, { message: "Allow at least one a day." }).max(10),
+  digests: z
+    .array(z.string().regex(HH_MM, { message: "Use a time like 18:00." }))
+    .max(MAX_DIGESTS, { message: `Up to ${MAX_DIGESTS} digests a day.` })
+    .transform((list) => [...new Set(list)].sort()),
+})
+
 // Each group carries its own .catch(), so a missing or broken group falls back
 // on its own and never resets the others.
 const prefsSchema = z
-  .object({ appearance: appearanceSchema, dashboard: dashboardSchema, quotes: quotesSchema, money: moneySchema })
-  .catch({ appearance: DEFAULT_APPEARANCE, dashboard: DEFAULT_DASHBOARDS, quotes: DEFAULT_QUOTES, money: DEFAULT_MONEY })
+  .object({ appearance: appearanceSchema, dashboard: dashboardSchema, quotes: quotesSchema, money: moneySchema, notifications: notificationsSchema })
+  .catch({ appearance: DEFAULT_APPEARANCE, dashboard: DEFAULT_DASHBOARDS, quotes: DEFAULT_QUOTES, money: DEFAULT_MONEY, notifications: DEFAULT_NOTIFICATIONS })
 
 export type Appearance = typeof DEFAULT_APPEARANCE
-export type Prefs = { appearance: Appearance; dashboard: Dashboards; quotes: QuotePrefs; money: MoneyPrefs }
+export type Prefs = { appearance: Appearance; dashboard: Dashboards; quotes: QuotePrefs; money: MoneyPrefs; notifications: NotificationPrefs }
 
 export function parsePrefs(raw: unknown): Prefs {
   return prefsSchema.parse(raw ?? {}) as Prefs

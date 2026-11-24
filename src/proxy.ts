@@ -14,6 +14,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except the unlock page itself and static assets.
-  matcher: ["/((?!unlock|_next/static|_next/image|favicon.ico|icon|apple-icon|manifest).*)"],
+  // Everything except the unlock page, static assets, the service worker and
+  // the notification dispatcher (which checks its own secret).
+  matcher: ["/((?!unlock|_next/static|_next/image|favicon.ico|icon|apple-icon|badge|manifest|sw.js|api/notifications/dispatch).*)"],
 }

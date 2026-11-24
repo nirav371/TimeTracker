@@ -11,6 +11,11 @@ import { CategoryManager } from "@/features/settings/components/category-manager
 import { AppearanceSettings } from "@/features/settings/components/appearance-settings"
 import { FeatureSettings } from "@/features/settings/components/feature-settings"
 import { MoneySettings } from "@/features/settings/components/money-settings"
+import { NotificationSettings } from "@/features/notifications/components/notification-settings"
+import { listDevices } from "@/features/notifications/queries"
+import type { FeatureKey } from "@/content/features"
+import type { NotificationPrefs } from "@/lib/prefs"
+import { pushConfigured } from "@/lib/push"
 import { WhyThisWorks } from "@/components/science/why-this-works"
 import { PHOTO_BUCKETS, photoForMoment, photoUrl, type PhotoBucket } from "@/content/photos"
 import { QUOTES } from "@/content/quotes"
@@ -28,6 +33,7 @@ const TABS = {
   general: { label: "General", description: "Your day, your focus rhythm and your timezone." },
   appearance: { label: "Appearance", description: "Themes, accent colour, shape and comfort." },
   features: { label: "Features", description: "Keep what helps, switch off what doesn't." },
+  notifications: { label: "Notifications", description: "A few nudges on your phone and computer, within a limit you set." },
   categories: { label: "Categories", description: "What you spend time on, with weekly goals." },
   quotes: { label: "Quotes & photos", description: "Daily quotes, your own lines, and the nature photos." },
 } as const
@@ -93,6 +99,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
       {tab === "features" && <FeatureSettings overrides={features} />}
 
+      {tab === "notifications" && <NotificationsTab prefs={prefs.notifications} enabled={enabled} timezone={core.timezone} />}
+
       {tab === "quotes" && <QuotesTab timezone={core.timezone} collections={prefs.quotes.collections} />}
 
       {tab === "categories" && (
@@ -107,6 +115,33 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </Card>
       )}
     </>
+  )
+}
+
+async function NotificationsTab({ prefs, enabled, timezone }: { prefs: NotificationPrefs; enabled: FeatureKey[]; timezone: string }) {
+  if (!enabled.includes("reminders")) {
+    return (
+      <Card className="max-w-3xl">
+        <CardHeader>
+          <CardTitle>Reminders are off</CardTitle>
+          <CardDescription>Turn on Reminders in Settings › Features to get nudges on your devices.</CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
+  const devices = await listDevices()
+  return (
+    <NotificationSettings
+      prefs={prefs}
+      devices={devices.map(({ endpoint, label, createdAt, lastOkAt }) => ({ endpoint, label, createdAt, lastOkAt }))}
+      configured={pushConfigured()}
+      publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null}
+      tz={timezone}
+      fading={enabled.includes("fading-reminders")}
+      routinesOn={enabled.includes("routines")}
+      habitsOn={enabled.includes("habits")}
+      why={<WhyThisWorks ids={["fitz-2019-batching", "kushlev-dunn-2015-email", "stawarz-2015-habit-apps", "renfree-2016-dependency"]} />}
+    />
   )
 }
 

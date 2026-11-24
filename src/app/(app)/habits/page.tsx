@@ -90,7 +90,7 @@ export default async function HabitsPage({ searchParams }: PageProps<"/habits">)
           <HabitWeek rows={rows} dates={weekDates} today={today} label={weekLabel} prevHref={weekHref(addDays(week, -7))} nextHref={week < thisWeek ? weekHref(addDays(week, 7)) : null} />
         </div>
       )}
-      <HabitBoard items={items} archived={habits.filter((h) => h.archived)} categories={categories} today={today} weekStart={settings.weekStart} cuesOn={enabled.includes("habit-cues")} />
+      <HabitBoard items={items} archived={habits.filter((h) => h.archived)} categories={categories} today={today} weekStart={settings.weekStart} cuesOn={enabled.includes("habit-cues")} nudgesOn={enabled.includes("reminders")} />
       <PageQuote context="habits" />
     </>
   )

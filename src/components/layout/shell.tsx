@@ -22,6 +22,7 @@ import { createTask } from "@/features/tasks/actions"
 import { createCapture } from "@/features/captures/actions"
 import { ReminderWatcher } from "@/features/captures/components/reminder-watcher"
 import { CelebrationLayer } from "@/components/celebration"
+import { PushBridge } from "@/features/notifications/components/push-bridge"
 import type { Capture } from "@/lib/captures"
 import type { TimeEntry } from "@/lib/types"
 import { updateAppearance } from "@/features/settings/actions"
@@ -141,6 +142,7 @@ export function ShellProvider({
       {layout === "phone" && <CaptureSheet open={capture} onOpenChange={setCapture} tz={tz} toInbox={enabled.includes("capture")} />}
       {enabled.includes("reminders") && <ReminderWatcher reminders={reminders} tz={tz} />}
       <CelebrationLayer enabled={enabled.includes("celebrations")} />
+      <PushBridge />
       </HapticsContext.Provider>
       </LayoutContext.Provider>
     </ShellContext.Provider>

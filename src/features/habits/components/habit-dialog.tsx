@@ -29,6 +29,8 @@ type Props = {
   habits: Habit[]
   /** When–then plans switched on. */
   cuesOn: boolean
+  /** Reminders on: a time brings a nudge. */
+  nudgesOn?: boolean
 }
 
 export function HabitDialog(props: Props) {
@@ -40,7 +42,7 @@ export function HabitDialog(props: Props) {
   )
 }
 
-function HabitForm({ habit, onClose, categories, weekStart, habits, cuesOn }: Omit<Props, "state"> & { habit?: Habit }) {
+function HabitForm({ habit, onClose, categories, weekStart, habits, cuesOn, nudgesOn = false }: Omit<Props, "state"> & { habit?: Habit }) {
   const [form, setForm] = useState({
     name: habit?.name ?? "",
     categoryId: habit?.categoryId ?? null,
@@ -172,7 +174,7 @@ function HabitForm({ habit, onClose, categories, weekStart, habits, cuesOn }: Om
                   Around
                 </label>
                 <Input id="habit-cue-time" type="time" className="w-32" value={form.cueTime} onChange={(e) => set({ cueTime: e.target.value })} />
-                <span className="text-xs text-muted-foreground">optional</span>
+                <span className="text-xs text-muted-foreground">{nudgesOn ? "optional · brings a nudge while it's new" : "optional"}</span>
               </div>
             )}
             <p aria-live="polite" className="min-h-5 text-xs text-muted-foreground">

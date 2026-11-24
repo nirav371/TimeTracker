@@ -5,7 +5,7 @@ import type { Routine, RoutineItem } from "@/lib/types"
 export async function listRoutines(): Promise<Routine[]> {
   const sql = await readSql()
   const [routines, items] = await Promise.all([
-    sql<Omit<Routine, "items">[]>`select id, name, days_of_week, default_start::text from routines order by default_start, name`,
+    sql<Omit<Routine, "items">[]>`select id, name, days_of_week, default_start::text, remind from routines order by default_start, name`,
     sql<RoutineItem[]>`
       select id, routine_id, title, gap_before_min, duration_min, category_id, sort_order, habit_id
       from routine_items order by sort_order, title`,

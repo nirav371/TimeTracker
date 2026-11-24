@@ -17,7 +17,7 @@ export default async function RoutinesPage() {
   return (
     <>
       <PageHeader title="Routines" description="Reusable sequences of steps. Play one step by step, or apply it to a day to fill your planner." actions={<WhyThisWorks ids={["wood-runger-2016-psychology-of-habit", "judah-2013-anchoring", "gollwitzer-sheeran-2006-ii-meta"]} />} />
-      <RoutineBoard routines={routines} categories={categories} today={today(settings.timezone)} weekStart={settings.weekStart} habits={habits} canPlay={enabled.includes("routine-player")} />
+      <RoutineBoard routines={routines} categories={categories} today={today(settings.timezone)} weekStart={settings.weekStart} habits={habits} canPlay={enabled.includes("routine-player")} canRemind={enabled.includes("reminders")} />
       <PageQuote context="routines" />
     </>
   )
