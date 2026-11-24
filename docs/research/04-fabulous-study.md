@@ -185,7 +185,7 @@ Checked 2026-11-24. Every DOI below was confirmed against Crossref, and findings
 |---|---|---|---|
 | One-tap check-in | Lieberman et al. 2007, *Psychological Science* · [doi](https://doi.org/10.1111/j.1467-9280.2007.01916.x) | Naming a feeling in words calmed the brain's alarm response (amygdala) in a brain-scan study. So: offer words ("calm", "tense", "tired"), not just faces. It doesn't show that a tap in an app lowers stress. | C, single lab study |
 | "Let it go" sweep | Wrosch et al. 2003, *PSPB* · [doi](https://doi.org/10.1177/0146167203256921) | People who can let go of goals they can't reach, and move their effort elsewhere, report higher well-being, across three studies. | C, correlational |
-| Nature sounds in the player | Buxton et al. 2021, *PNAS* · [doi](https://doi.org/10.1073/pnas.2013097118) | A synthesis across studies: natural sounds improve health and mood and lower stress and annoyance. | A, synthesis |
+| Nature sounds in the player | Buxton et al. 2021, *PNAS* · [doi](https://doi.org/10.1073/pnas.2013097118) | A synthesis across studies: natural sounds improve health and mood and lower stress and annoyance. | B, synthesis |
 
 ### What this means for us
 
@@ -194,7 +194,7 @@ Checked 2026-11-24. Every DOI below was confirmed against Crossref, and findings
 3. **Make it pleasant, celebrate lightly.** A calm step with a nature sound is a better "reward" than confetti. Celebrations stay small and optional.
 4. **Let the app adapt quietly.** Showing what fits the time of day, without being asked, is the "implicit" design the 2024 review found almost no apps doing.
 
-New studies are added to `src/content/science.ts` when the feature that uses them is built.
+Six of these studies are now in the library (`src/content/science.ts`, added 2026-11-24): Stawarz 2015, Renfree 2016, Woolley & Fishbach 2017, Buxton 2021, Wrosch 2003 and Lieberman 2007. They show on the Science page next to the features they support.
 
 ## What we can do like Fabulous
 
@@ -210,12 +210,12 @@ New studies are added to `src/content/science.ts` when the feature that uses the
 | One alarm per routine | **One reminder per routine**, a daily notification budget, a plain opt-in | 10 |
 | Journeys and letters | **Paths**: one small habit at a time, at your own pace, two at once if you like | 10.5 |
 
-**Proposed 2026-11-24, not yet on the roadmap.** These were chosen for being calm, clean and low-effort:
+**Added 2026-11-24.** Each one is switched on in the Recommended set and has its own switch in Settings › Features. They were chosen for being calm, clean and low-effort:
 
 | Idea | Why | Would fit |
 |---|---|---|
 | **Today follows your day.** Morning shows your routine and "pick your Top 3"; daytime shows Now, Top 3 and Focus; evening shows "close the day". Everything else is one tap away. | Less on screen, less stress; implicit adaptation (Zhu 2024) | 8 |
-| **One-tap check-in.** Mood and energy, three word choices each; it feeds Insights and your best hours. | Tracking and mindfulness; naming feelings (Lieberman 2007) | 8 |
+| **One-tap check-in.** Mood and energy, three word choices each; it feeds Insights and your best hours. | Tracking and mindfulness; naming feelings (Lieberman 2007) | 9 |
 | **Weekly "let it go" sweep.** Old undated tasks and stale inbox items, one at a time: keep, schedule, or let go. | A cleaner list, less quiet guilt (Wrosch 2003) | 8 |
 | **Sound and voice in the player.** An optional nature sound per step; steps read aloud. | Enjoyable now (Woolley & Fishbach 2017; Buxton 2021); hands-free; accessible | 7.5 |
 | **Reminders that fade.** A habit's reminder steps back as its strength grows. | Avoids dependency (Stawarz 2015; Renfree 2016) | 10 |

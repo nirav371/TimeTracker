@@ -62,7 +62,7 @@ export const setFeature = defineCommand({
 export const applyFeaturePreset = defineCommand({
   name: "settings.applyPreset",
   title: "Apply a feature preset",
-  description: "Switches features to the minimal, balanced or everything preset.",
+  description: "Switches features to a preset: minimal, balanced (shown as Recommended; the default) or everything.",
   kind: "write",
   input: z.object({ preset: z.enum(Object.keys(FEATURE_PRESETS) as [FeaturePreset, ...FeaturePreset[]]) }),
   run: async ({ preset }) => {

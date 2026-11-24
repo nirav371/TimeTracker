@@ -12,7 +12,7 @@ import { applyFeaturePreset, setFeature } from "../actions"
 
 const PRESETS: { id: FeaturePreset; label: string; hint: string }[] = [
   { id: "minimal", label: "Minimal", hint: "Plan, track and review. Nothing else." },
-  { id: "balanced", label: "Balanced", hint: "The recommended set." },
+  { id: "balanced", label: "Recommended", hint: "Our suggested set, on by default. Switch off anything you don't use." },
   { id: "everything", label: "Everything", hint: "Every feature, including opt-in ones." },
 ]
 

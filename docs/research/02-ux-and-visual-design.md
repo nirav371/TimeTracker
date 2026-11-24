@@ -59,7 +59,7 @@ The gentlest apps (Sunsama, Structured, Toggl) motivate with **visible progress*
 12. **Feedback timing:** respond in under 100 ms; skeleton after 1 s; progress beyond 10 s. *(Nielsen, Doherty)*
 13. **Motion:** 150–200 ms fade or slide on state changes only. `motion-safe` variants, a reduce-motion switch, and no confetti by default. *(WCAG 2.3.3)*
 14. **Theme:** follow the system, light by default. Text over photos sits on a scrim with 4.5:1 contrast. *(Piepenbrock, WCAG)*
-15. **Settings › Features:** a preset at the top (Minimal, Balanced, Everything), one card per navigation group, and one "Advanced" disclosure per feature, never deeper. *(defaults, progressive disclosure)*
+15. **Settings › Features:** a preset at the top (Minimal, Recommended, Everything), one card per navigation group, and one "Advanced" disclosure per feature, never deeper. *(defaults, progressive disclosure)*
 16. **Motivation lives at the edge of the screen:** "3 of 5", thin rings, streaks that respect rest days, and Skip that keeps a streak. No point losses, nothing withers, no guilt-trip copy. *(calm technology; see the motivation research in 01)*
 17. **Reminders are opt-in,** apart from one plan-the-day nudge and one shutdown nudge, limited to working hours, with snooze and "done for today". *(calm technology, defaults)*
 
