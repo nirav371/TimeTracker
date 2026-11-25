@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { FEATURE_KEYS, FEATURE_PRESETS, FEATURES } from "./features"
+import { PATHS } from "./paths"
 import { PHOTO_BUCKETS, PHOTOS } from "./photos"
 import { QUOTE_COLLECTIONS, QUOTE_TAGS, QUOTES } from "./quotes"
 import { SCIENCE } from "./science"
@@ -91,5 +92,37 @@ describe("photos", () => {
 
   it("has at least three photos for every time of day", () => {
     for (const b of PHOTO_BUCKETS) expect(PHOTOS.filter((p) => p.bucket === b).length, b).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe("paths", () => {
+  const steps = PATHS.flatMap((p) => p.steps)
+  const words = (text: string) => text.split(/\s+/).filter(Boolean).length
+
+  it("has unique path and step ids", () => {
+    expect(duplicates(PATHS.map((p) => p.id))).toEqual([])
+    expect(duplicates(steps.map((s) => s.id))).toEqual([])
+  })
+
+  it("cites only studies in the library, at least one per lesson", () => {
+    const ids = new Set(SCIENCE.map((s) => s.id))
+    for (const s of steps) {
+      expect(s.science.length, s.id).toBeGreaterThan(0)
+      for (const id of s.science) expect(ids.has(id), `${s.id} → ${id}`).toBe(true)
+    }
+  })
+
+  it("keeps lessons short, with one setup and a goal that fits in a week", () => {
+    for (const s of steps) {
+      expect(words(s.lesson), s.id).toBeGreaterThanOrEqual(80)
+      expect(words(s.lesson), s.id).toBeLessThanOrEqual(170)
+      expect(s.setup.length, s.id).toBeLessThanOrEqual(120)
+      expect(s.goal, s.id).toBeGreaterThanOrEqual(1)
+      expect(s.goal, s.id).toBeLessThanOrEqual(7)
+    }
+  })
+
+  it("never stacks the first step, which has nothing before it", () => {
+    for (const p of PATHS) expect(p.steps[0].habit.stack ?? false, p.id).toBe(false)
   })
 })

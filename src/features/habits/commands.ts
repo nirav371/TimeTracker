@@ -29,7 +29,8 @@ async function assertNoLoop(habitId: string | null, anchorId: string | null | un
   for (let i = 0; current && i < 50; i++) {
     const rows: { anchorHabitId: string | null }[] = await sql`select anchor_habit_id from habits where id = ${current}`
     current = rows[0]?.anchorHabitId ?? null
-    if (current === habitId) throw new UserError("That would make a loop: these habits would each wait for the other.")
+    // A new habit (no id yet) can never be part of a loop; the chain just ends (current becomes null).
+    if (habitId && current === habitId) throw new UserError("That would make a loop: these habits would each wait for the other.")
   }
 }
 

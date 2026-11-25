@@ -8,6 +8,7 @@ import { TIMELOG_COMMANDS } from "@/features/timelog/commands"
 import { REFLECTION_COMMANDS } from "@/features/reflections/commands"
 import { CHECKIN_COMMANDS } from "@/features/checkins/commands"
 import { NOTIFICATION_COMMANDS } from "@/features/notifications/commands"
+import { PATH_COMMANDS } from "@/features/paths/commands"
 import { HABIT_COMMANDS } from "@/features/habits/commands"
 import { PLANNER_COMMANDS } from "@/features/planner/commands"
 import { REVIEW_COMMANDS } from "@/features/review/commands"
@@ -34,6 +35,7 @@ export const COMMANDS: readonly Command[] = [
   ...REFLECTION_COMMANDS,
   ...CHECKIN_COMMANDS,
   ...NOTIFICATION_COMMANDS,
+  ...PATH_COMMANDS,
 ] as readonly Command[]
 
 export function getCommand(name: string): Command | undefined {

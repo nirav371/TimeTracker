@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils"
 import { dayOfWeek, formatDuration, formatTime, minutesBetween, WEEKDAY_SHORT } from "@/lib/time"
 import type { WidgetId } from "@/lib/widgets"
 import type { NudgeStatus, QuietHabit } from "@/lib/nudges"
+import { pathStatusLabel } from "@/lib/paths"
 import { InboxWidget } from "@/features/captures/components/inbox-widget"
 import { Top3Card } from "@/features/top3/components/top3-card"
 import { TimerCard } from "@/features/timelog/components/timer-card"
@@ -535,6 +536,46 @@ function NudgesWidget({ nudges, tz }: TodayData) {
   )
 }
 
+function PathWidget({ paths }: TodayData) {
+  if (!paths) return null
+  const going = paths.filter((v) => v.progress && v.progress.status !== "done").slice(0, 2)
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>{going.length > 1 ? "Your paths" : "Your path"}</CardTitle>
+        <CardDescription>One small habit at a time, at your own pace.</CardDescription>
+        <LinkAction href="/paths">Paths</LinkAction>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        {going.length === 0 ? (
+          <p className="text-sm text-muted-foreground">A calm morning, deep work, winding down: short guided programs to pick up when you&apos;re ready.</p>
+        ) : (
+          going.map((v) => (
+            <Link key={v.path.id} href={`/paths/${v.path.id}`} className="-mx-2 grid gap-1.5 rounded-lg px-2 py-1.5 hover:bg-muted/50">
+              <span className="text-xs text-muted-foreground">
+                {v.path.title} · {pathStatusLabel(v)}
+              </span>
+              <span className="text-sm font-medium">{v.current?.title}</span>
+              {v.current && v.progress?.status === "active" && (
+                <>
+                  <span aria-hidden className="flex gap-1">
+                    {Array.from({ length: v.current.goal }, (_, i) => (
+                      <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < v.days ? "bg-primary" : "bg-muted")} />
+                    ))}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {v.met ? "Goal met: the next step is open" : `${v.current.habit.name}: ${v.days} of ${v.current.goal} days this week`}
+                  </span>
+                </>
+              )}
+            </Link>
+          ))
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> = {
   moment: MomentWidget,
   ribbon: RibbonWidget,
@@ -546,6 +587,7 @@ export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> 
   routine: RoutineWidget,
   checkin: CheckinWidget,
   nudges: NudgesWidget,
+  path: PathWidget,
   focus: FocusWidget,
   timelog: TimelogWidget,
   schedule: ScheduleWidget,

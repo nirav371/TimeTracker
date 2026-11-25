@@ -173,6 +173,15 @@ The `tags` decide where it shows: each page has its own topics in `CONTEXT_TAGS`
 
 Put `<PageQuote context="…" />` from [`src/components/quotes/page-quote.tsx`](../src/components/quotes/page-quote.tsx) at the end of the page. For a new kind of page, add its context and topics to `PAGE_CONTEXTS` and `CONTEXT_TAGS` in [`src/lib/quotes.ts`](../src/lib/quotes.ts). The quote changes daily, the shuffle button steps through the next few, and it hides itself while Quotes is off.
 
+## Add a path
+
+Paths live in [`src/content/paths.ts`](../src/content/paths.ts); no migration is needed.
+1. Add a `Path` with an `id`, `title`, one-line `summary`, a habit `color`, and a few `steps`.
+2. Each step has a `lesson` of about 100–160 words in your own words, the `science` ids it cites (they must exist in the library), one `setup` action, one `habit` (`name`, `cue` as the words after "After I…", `tiny`, and `stack: true` to follow the previous step's habit) and a weekly `goal` of 1–7 days.
+3. Run the tests: the content test checks ids, citations, lesson length and goals.
+
+Progress is one `path_progress` row per started path. Use the `paths.*` commands to move along; `stepDays` and `pathView` in [`src/lib/paths.ts`](../src/lib/paths.ts) hold the rules.
+
 ## Add a "Why this works" note
 
 Put `<WhyThisWorks ids={["science-entry-id", …]} />` from [`src/components/science/why-this-works.tsx`](../src/components/science/why-this-works.tsx) anywhere in a server component, usually a page header's `actions`. It opens a popover with each finding, its evidence grade and a link to the Science page. It hides itself while the Science feature is off, and only the named entries are sent to the browser. A test fails if any id does not exist in [`src/content/science.ts`](../src/content/science.ts).

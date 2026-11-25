@@ -16,6 +16,8 @@ import { freshStart } from "@/lib/reflection"
 import { listCheckins } from "@/features/checkins/queries"
 import { plainRows } from "@/lib/db"
 import { loadNudgesToday, type NudgesToday } from "@/features/notifications/queries"
+import { loadPathViews } from "@/features/paths/queries"
+import type { PathView } from "@/lib/paths"
 import type { CheckIn } from "@/lib/wellbeing"
 import { getEnabledFeatures, getSettings, listCategories, type AppSettings } from "@/features/settings/queries"
 import { listDoneTasks, listOpenTasks, listUnscheduledTaskIds } from "@/features/tasks/queries"
@@ -83,6 +85,8 @@ export type TodayData = {
   strengths: { habit: Habit; strength: Strength }[]
   /** Today's nudges and the daily limit (while Reminders is on and the widget shows). */
   nudges: NudgesToday | null
+  /** Every path and where you are on it (while Paths and Habits are on and the widget shows). */
+  paths: PathView[] | null
   /** Time log: the running timer, recent activities to restart, and untracked minutes so far today. */
   timelog: { running: TimeEntry | null; recent: Activity[]; untracked: number; entries: TimeEntry[] }
 }
@@ -127,11 +131,12 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     logging && shows("timelog") ? recentActivities(4) : Promise.resolve([]),
   ])
   const played = playing ? await playedRoutineIds(start, end) : new Set<string>()
-  const [shutdown, goodThings, checkins, nudges] = await Promise.all([
+  const [shutdown, goodThings, checkins, nudges, paths] = await Promise.all([
     has("shutdown") ? getReflection("shutdown", today) : Promise.resolve(null),
     has("gratitude") ? getReflection("gratitude", today) : Promise.resolve(null),
     has("checkin") && shows("checkin") ? listCheckins(start, end) : Promise.resolve([]),
     has("reminders") && shows("nudges") ? loadNudgesToday(now, settings, enabled) : Promise.resolve(null),
+    has("paths") && has("habits") && shows("path") ? loadPathViews(today) : Promise.resolve(null),
   ])
 
   const gaps = logging ? findGaps(dayWindow(today, tz, settings, now), coveredIntervals({ blocks, focus, entries, now })) : []
@@ -237,6 +242,7 @@ export async function loadToday(layout: Layout): Promise<TodayData> {
     goodThings,
     lastCheckin: checkins.at(-1) ?? null,
     nudges,
+    paths,
     part: dayPart(minutesOfDay(now, tz)),
     routineNow: playing ? pickRoutine(routines, today, minutesOfDay(now, tz), played) : null,
   })

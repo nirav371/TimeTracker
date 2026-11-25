@@ -37,6 +37,7 @@ export const WIDGETS = [
   { id: "inbox", label: "Inbox & reminders", description: "Reminders due today and what's waiting in your inbox, sorted in a tap.", feature: ["capture", "reminders"], size: "half" },
   { id: "nudges", label: "Nudges today", description: "What will reach your devices today, and how much of your daily limit is used.", feature: "reminders", size: "half" },
   { id: "habits", label: "Habits", description: "Today's habits as check-offs.", feature: "habits", size: "half" },
+  { id: "path", label: "Your path", description: "The step you're on in a guided path, and this week's progress toward the next.", feature: "paths", size: "half" },
   { id: "habit-strength", label: "Habit strength", description: "How automatic each habit is becoming, from your check-ins.", feature: "habit-strength", size: "half" },
   { id: "evening", label: "Close the day", description: "The evening shutdown: sort what's open, pick tomorrow's Top 3, three good things.", feature: "shutdown", size: "half" },
   { id: "wins", label: "Small wins", description: "Everything you finished today. Progress you can see keeps you going.", feature: "dashboard", size: "half" },
@@ -47,7 +48,7 @@ export const WIDGETS = [
  * The phone's default order: what matters right now first, thumb-first.
  * Widgets you have arranged yourself keep your order.
  */
-const PHONE_ORDER = ["now", "top3", "habits", "routine", "checkin", "timelog", "inbox", "guide", "tasks", "moment", "schedule", "focus", "habit-strength", "nudges", "evening", "wins", "stats", "week"]
+const PHONE_ORDER = ["now", "top3", "habits", "path", "routine", "checkin", "timelog", "inbox", "guide", "tasks", "moment", "schedule", "focus", "habit-strength", "nudges", "evening", "wins", "stats", "week"]
 
 export type Widget = (typeof WIDGETS)[number]
 export type WidgetId = Widget["id"]
@@ -140,6 +141,7 @@ export const WIDGET_PARTS: Record<WidgetId, readonly DayPart[]> = {
   "habit-strength": ["evening"],
   // Evenings stay calm: by then there's little left to nudge.
   nudges: ["morning", "afternoon"],
+  path: ALL_DAY,
   evening: ["evening"],
   wins: ["evening"],
   week: ["evening"],
