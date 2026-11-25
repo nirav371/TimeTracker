@@ -30,6 +30,8 @@ export const FEATURES = [
   { key: "estimates", label: "Estimate nudges", description: "Suggests realistic durations from how long your tasks really take.", group: "Plan", defaultOn: true, subplan: 5 },
   { key: "capture", label: "Capture inbox", description: "Jot down notes and pending work from anywhere, sort them later.", group: "Plan", defaultOn: true, subplan: 4 },
   { key: "reminders", label: "Reminders", description: "Gentle, batched reminders for what you planned.", group: "Plan", defaultOn: true, subplan: 4 },
+  { key: "assistant", label: "Assistant", description: "Ask or tell in your own words, typed or spoken. It proposes each change for you to confirm, and any change can be undone. Needs an Anthropic API key.", group: "Plan", defaultOn: true, subplan: 11 },
+  { key: "voice", label: "Voice input", description: "Speak to the assistant instead of typing, using your browser's speech recognition.", group: "Plan", defaultOn: true, subplan: 11 },
   { key: "fading-reminders", label: "Reminders that fade", description: "A habit's reminder steps back as the habit grows stronger, so you don't come to depend on it.", group: "Plan", defaultOn: true, subplan: 10 },
   { key: "routines", label: "Routines", description: "Reusable sequences, like a morning routine, applied in one tap.", group: "Plan", defaultOn: true, subplan: 0 },
 

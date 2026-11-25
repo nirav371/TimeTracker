@@ -173,6 +173,15 @@ The `tags` decide where it shows: each page has its own topics in `CONTEXT_TAGS`
 
 Put `<PageQuote context="…" />` from [`src/components/quotes/page-quote.tsx`](../src/components/quotes/page-quote.tsx) at the end of the page. For a new kind of page, add its context and topics to `PAGE_CONTEXTS` and `CONTEXT_TAGS` in [`src/lib/quotes.ts`](../src/lib/quotes.ts). The quote changes daily, the shuffle button steps through the next few, and it hides itself while Quotes is off.
 
+## The assistant and new commands
+
+Every command in `COMMANDS` is offered to the assistant automatically as a tool (`tasks.create` becomes `tasks__create`), with its zod input as the schema plus a required `summary` line for the confirm card. So:
+- Write the command's `description` for someone deciding when to call it: what it does and what each id means.
+- Keep internal or drag-to-reorder commands out by adding them to `HIDDEN_COMMANDS` in [`src/lib/assistant.ts`](../src/lib/assistant.ts); anything that reaches outside the database goes in `NOT_UNDOABLE`.
+- To let it look something new up, add a read tool to `READ_TOOLS` in [`src/features/assistant/reads.ts`](../src/features/assistant/reads.ts), returning compact JSON with the ids the commands need.
+- A new data table needs an undo trigger (see [assistant.md](assistant.md) › How undo works), or changes to it can't be undone.
+- `inTransaction(fn, { actionId })` in [`src/lib/db.ts`](../src/lib/db.ts) runs any commands inside one transaction; a command's own `begin` becomes a savepoint there.
+
 ## Add a path
 
 Paths live in [`src/content/paths.ts`](../src/content/paths.ts); no migration is needed.

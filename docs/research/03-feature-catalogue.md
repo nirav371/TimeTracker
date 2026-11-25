@@ -46,6 +46,8 @@ Since you asked for everything, set your install to **Everything** and switch of
 | Weekly WOOP plan | `woop` | Grow | **off** | 8 | Mental contrasting (Oettingen 2012); MCII meta-analysis (Wang 2021) |
 | Fresh-start prompts | `fresh-start` | Grow | on | 8 | Fresh start effect (Dai, Milkman & Riis 2014) |
 | Let it go | `let-go` | Grow | on | 8 | Letting go of unreachable goals and well-being (Wrosch 2003); plan-making (Masicampo & Baumeister 2011) |
+| Assistant | `assistant` | Plan | on | 11 | A utility, no research claim: every change is confirmed and can be undone. Needs an Anthropic API key |
+| Voice input | `voice` | Plan | on | 11 | A utility, no research claim. Uses the browser's speech recognition |
 | Paths | `paths` | Grow | on | 10.5 | Gradual habit formation (Lally 2010); if–then plans (Gollwitzer & Sheeran 2006); small first steps (Fogg 2019, grade C until verified). Design studied in [04-fabulous-study.md](04-fabulous-study.md) |
 | Insights | `insights` | Understand | on | built | Time management and wellbeing (Aeon 2021); time affluence (Kasser & Sheldon 2009) |
 | Your best hours | `best-hours` | Understand | on | 9 | Chronotype and cognition (Schmidt 2007); synchrony effect (May et al. 1993) |

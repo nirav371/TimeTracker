@@ -24,6 +24,7 @@ import { TimerCard } from "@/features/timelog/components/timer-card"
 import { CelebrateWhen } from "@/components/celebration"
 import { StrengthMeter } from "@/features/habits/components/strength-meter"
 import { CheckinCard } from "@/features/checkins/components/checkin-card"
+import { AskBox } from "@/features/assistant/components/ask-box"
 import { DayRibbon } from "./components/day-ribbon"
 import { HabitTiles } from "./components/habit-tiles"
 import { NowCard } from "./components/now-card"
@@ -576,6 +577,21 @@ function PathWidget({ paths }: TodayData) {
   )
 }
 
+function AskWidget() {
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Ask the assistant</CardTitle>
+        <CardDescription>About your day, or what to change. Every change waits for your OK.</CardDescription>
+        <LinkAction href="/assistant">Open</LinkAction>
+      </CardHeader>
+      <CardContent>
+        <AskBox />
+      </CardContent>
+    </Card>
+  )
+}
+
 export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> = {
   moment: MomentWidget,
   ribbon: RibbonWidget,
@@ -588,6 +604,7 @@ export const WIDGET_RENDERERS: Record<WidgetId, (data: TodayData) => ReactNode> 
   checkin: CheckinWidget,
   nudges: NudgesWidget,
   path: PathWidget,
+  ask: AskWidget,
   focus: FocusWidget,
   timelog: TimelogWidget,
   schedule: ScheduleWidget,

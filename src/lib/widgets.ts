@@ -26,6 +26,7 @@ export const WIDGETS = [
   { id: "ribbon", label: "Day at a glance", description: "Your whole day as one bar: what's planned, what's done and the time now.", feature: "dashboard", size: "full", devices: ["desktop"] },
   { id: "guide", label: "Guide", description: "One suggestion for what to do next, with the research behind it.", feature: "guide", size: "full" },
   { id: "stats", label: "Today at a glance", description: "Planned, done, focused and habits, as numbers.", feature: "dashboard", size: "full" },
+  { id: "ask", label: "Ask the assistant", description: "Ask about your day or tell it what to change, in your own words. Every change waits for your OK.", feature: "assistant", size: "full" },
   { id: "top3", label: "Top 3", description: "The three things that would make today a good day, checked off as you go.", feature: "top3", size: "half" },
   { id: "now", label: "Now & next", description: "What you planned for right now and what comes after.", feature: "dashboard", size: "half" },
   { id: "routine", label: "Routine now", description: "The routine for this part of the day, ready to play step by step.", feature: "routine-player", size: "half" },
@@ -48,7 +49,7 @@ export const WIDGETS = [
  * The phone's default order: what matters right now first, thumb-first.
  * Widgets you have arranged yourself keep your order.
  */
-const PHONE_ORDER = ["now", "top3", "habits", "path", "routine", "checkin", "timelog", "inbox", "guide", "tasks", "moment", "schedule", "focus", "habit-strength", "nudges", "evening", "wins", "stats", "week"]
+const PHONE_ORDER = ["now", "top3", "habits", "ask", "path", "routine", "checkin", "timelog", "inbox", "guide", "tasks", "moment", "schedule", "focus", "habit-strength", "nudges", "evening", "wins", "stats", "week"]
 
 export type Widget = (typeof WIDGETS)[number]
 export type WidgetId = Widget["id"]
@@ -142,6 +143,7 @@ export const WIDGET_PARTS: Record<WidgetId, readonly DayPart[]> = {
   // Evenings stay calm: by then there's little left to nudge.
   nudges: ["morning", "afternoon"],
   path: ALL_DAY,
+  ask: ALL_DAY,
   evening: ["evening"],
   wins: ["evening"],
   week: ["evening"],

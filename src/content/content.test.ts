@@ -49,7 +49,7 @@ describe("science library", () => {
     const covered = new Set(SCIENCE.flatMap((s) => s.appliesTo))
     const uncovered = FEATURES.filter((f) => !covered.has(f.key)).map((f) => f.key)
     // Plain utilities and ambient touches make no research claim of their own.
-    expect(uncovered.filter((k) => !["tasks", "dashboard", "routines", "quotes"].includes(k))).toEqual([])
+    expect(uncovered.filter((k) => !["tasks", "dashboard", "routines", "quotes", "assistant", "voice"].includes(k))).toEqual([])
   })
 })
 

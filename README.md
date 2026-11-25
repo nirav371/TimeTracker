@@ -76,6 +76,7 @@ npm run dev
    - `COOKIE_SECRET`: a long random string. Changing it signs every device out.
 4. **Deploy.** Production refuses to open until `APP_PASSCODE` and `COOKIE_SECRET` are set.
 5. **Notifications (optional).** Add the push keys and `CRON_SECRET`, and schedule the dispatcher in Supabase. [docs/notifications.md](docs/notifications.md) walks through it.
+6. **Assistant (optional).** Add `ANTHROPIC_API_KEY` to turn on the assistant. [docs/assistant.md](docs/assistant.md) covers cost and privacy.
 
 Every table has row-level security enabled with no policies. That means Supabase's public REST API, which uses the anon key, can read nothing. The app connects as the database owner from the server only, so no database key ever reaches the browser.
 

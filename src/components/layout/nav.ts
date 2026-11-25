@@ -1,4 +1,4 @@
-import { CalendarDays, ChartColumn, Clock, FlaskConical, Inbox, ListChecks, NotebookPen, Repeat, Route, Sparkles, Sun, Timer, type LucideIcon } from "lucide-react"
+import { CalendarDays, ChartColumn, Clock, FlaskConical, Inbox, ListChecks, MessageCircle, NotebookPen, Repeat, Route, Sparkles, Sun, Timer, type LucideIcon } from "lucide-react"
 import type { FeatureKey } from "@/content/features"
 
 // Navigation registry. Items are grouped by the daily loop (plan → track →
@@ -20,6 +20,7 @@ export type NavItem = {
 
 export const NAV: readonly NavItem[] = [
   { href: "/today", label: "Today", icon: Sun, group: null, feature: "dashboard" },
+  { href: "/assistant", label: "Assistant", icon: MessageCircle, group: null, feature: "assistant" },
   { href: "/planner", label: "Planner", icon: CalendarDays, group: "Plan", feature: "planner" },
   { href: "/tasks", label: "Tasks", icon: ListChecks, group: "Plan", feature: "tasks" },
   { href: "/inbox", label: "Inbox", icon: Inbox, group: "Plan", feature: "capture" },
