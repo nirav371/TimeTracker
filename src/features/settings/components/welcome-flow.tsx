@@ -1,186 +1,409 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
+import { ArrowLeft, ArrowRight, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { useAction } from "@/hooks/use-action"
 import { createCapture } from "@/features/captures/actions"
 import type { FeaturePreset } from "@/content/features"
-import { applyFeaturePreset, completeWelcome } from "../actions"
+import { applyAppearance } from "@/lib/appearance-client"
+import type { Layout } from "@/lib/layout"
+import type { ThemeChoice } from "@/lib/themes"
+import type { Settings } from "@/lib/types"
+import { cn } from "@/lib/utils"
+import { STEP_LABELS, stepBeside, stepIndex, welcomeSteps, type WelcomeStep } from "@/lib/welcome"
+import { applyFeaturePreset, completeWelcome, updateAppearance, updateSettings } from "../actions"
+import { CaptureStep, DayStep, DoneStep, FeaturesStep, HelloStep, LookStep, PRESET_INFO, type DayValue, type PresetChoice } from "./welcome-steps"
 
-// A short first-visit welcome. Every step can be skipped, and nothing here is
-// required: the presets and the capture are just a head start.
+// The first-visit welcome: a few short steps that set up the basics, each
+// one skippable. The phone gets a full-screen flow with the buttons in thumb
+// reach; the desktop gets a panel with the steps listed beside it. Choices
+// save as you go, so leaving half-way keeps what you set.
 
-const PRESETS: { key: FeaturePreset; label: string; description: string }[] = [
-  {
-    key: "balanced",
-    label: "Recommended",
-    description: "What most people find helpful. Anything you don't use can be switched off later.",
-  },
-  {
-    key: "minimal",
-    label: "Minimal",
-    description: "Only the essentials: Today, tasks, the planner, Top 3, capture, time log, focus, habits and review.",
-  },
-  {
-    key: "everything",
-    label: "Everything",
-    description: "Every feature we have built, switched on.",
-  },
-]
+type Action = {
+  label: string
+  busy?: string
+  disabled?: boolean
+  onClick: () => void
+}
+type StepView = {
+  title: string
+  lead: ReactNode
+  body: ReactNode
+  primary: Action
+}
 
-const STEPS = ["welcome", "presets", "capture", "done"] as const
-type Step = (typeof STEPS)[number]
+export type WelcomeProps = {
+  layout: Layout
+  enabled: readonly string[]
+  settings: Settings
+  timezones: string[]
+  theme: ThemeChoice
+  /** The preset today's features match, if any. */
+  preset: FeaturePreset | null
+  shortcuts: boolean
+  /** "Why this works" notes for the features and capture steps (server components). */
+  presetWhy?: ReactNode
+  captureWhy?: ReactNode
+}
 
-export function WelcomeFlow({ captureOn }: { captureOn: boolean }) {
+export function WelcomeFlow({
+  layout,
+  enabled,
+  settings,
+  timezones,
+  theme: initialTheme,
+  preset: initialPreset,
+  shortcuts,
+  presetWhy,
+  captureWhy,
+}: WelcomeProps) {
   const router = useRouter()
   const { pending, run } = useAction()
-  const [step, setStep] = useState<Step>("welcome")
-  const [preset, setPreset] = useState<FeaturePreset>("balanced")
-  const [text, setText] = useState("")
+  const steps = welcomeSteps(enabled)
 
-  // The capture step only appears when the capture inbox is on.
-  const visible = STEPS.filter((s) => s !== "capture" || captureOn)
-  const index = visible.indexOf(step)
-  const next = () => setStep(visible[Math.min(index + 1, visible.length - 1)])
+  const [step, setStep] = useState<WelcomeStep>("hello")
+  const [day, setDay] = useState<DayValue>({
+    timezone: settings.timezone,
+    dayStartHour: settings.dayStartHour,
+    dayEndHour: settings.dayEndHour,
+  })
+  const [savedDay, setSavedDay] = useState(day)
+  const [theme, setTheme] = useState(initialTheme)
+  // A set you've already adjusted is kept unless you pick a preset.
+  const [preset, setPreset] = useState<PresetChoice>(initialPreset ?? "keep")
+  const [appliedPreset, setAppliedPreset] = useState<PresetChoice>(initialPreset ?? "keep")
+  const [note, setNote] = useState("")
+  const [savedNote, setSavedNote] = useState<string | null>(null)
 
-  async function finish() {
-    const ok = await run(() => completeWelcome())
-    if (!ok) return
-    router.push("/today")
-    router.refresh()
+  // Moving to a step puts focus on its heading, so screen readers announce it.
+  const heading = useRef<HTMLHeadingElement>(null)
+  const moved = useRef(false)
+  useEffect(() => {
+    if (!moved.current) return
+    moved.current = false
+    window.scrollTo({ top: 0 })
+    heading.current?.focus()
+  }, [step])
+
+  const go = (to: WelcomeStep) => {
+    moved.current = true
+    setStep(to)
+  }
+  const next = () => go(stepBeside(step, steps, 1))
+  const back = () => go(stepBeside(step, steps, -1))
+  const index = stepIndex(step, steps)
+
+  async function finish(href: string) {
+    if (await run(() => completeWelcome())) router.push(href)
   }
 
-  async function choosePreset() {
-    const ok = await run(() => applyFeaturePreset(preset), "Features set")
-    if (ok) next()
+  async function saveDay() {
+    const changed = day.timezone !== savedDay.timezone || day.dayStartHour !== savedDay.dayStartHour || day.dayEndHour !== savedDay.dayEndHour
+    if (changed && !(await run(() => updateSettings({ ...settings, ...day })))) return
+    setSavedDay(day)
+    next()
   }
 
-  async function saveCapture() {
-    const trimmed = text.trim()
-    if (!trimmed) return next()
-    const ok = await run(() => createCapture(trimmed, "inbox"), "Saved to your inbox")
-    if (ok) next()
+  function pickTheme(choice: ThemeChoice) {
+    setTheme(choice)
+    applyAppearance({ theme: choice })
+    run(() => updateAppearance({ theme: choice }))
   }
 
+  async function savePreset() {
+    if (preset !== "keep" && preset !== appliedPreset && !(await run(() => applyFeaturePreset(preset)))) return
+    setAppliedPreset(preset)
+    next()
+  }
+
+  async function saveNote() {
+    const text = note.trim()
+    if (text && !(await run(() => createCapture(text, "inbox")))) return
+    if (text) {
+      setSavedNote(text)
+      setNote("")
+    }
+    next()
+  }
+
+  const views: Record<WelcomeStep, StepView> = {
+    hello: {
+      title: "Welcome to TimeTracker",
+      lead: "A calm place for your day: what you plan, what you do, and how your time really went. Every feature is backed by research, and any of it can be switched off.",
+      body: <HelloStep layout={layout} />,
+      primary: { label: "Let's begin", onClick: next },
+    },
+    day: {
+      title: "Your day",
+      lead: "So that “today” starts and ends when yours does.",
+      body: <DayStep value={day} onChange={setDay} timezones={timezones} />,
+      primary: {
+        label: "Continue",
+        busy: "Saving…",
+        disabled: day.dayEndHour <= day.dayStartHour,
+        onClick: saveDay,
+      },
+    },
+    look: {
+      title: "Pick a look",
+      lead: "The page changes as you choose. Accent colour, text size and Reduce motion are in Settings › Appearance.",
+      body: <LookStep value={theme} onPick={pickTheme} layout={layout} />,
+      primary: { label: "Continue", onClick: next },
+    },
+    features: {
+      title: "How much to switch on",
+      lead: "A starting point only: every feature has its own switch in Settings › Features, and switching one off never deletes its data.",
+      body: <FeaturesStep value={preset} onChange={setPreset} custom={initialPreset === null} why={presetWhy} />,
+      primary: {
+        label: preset === "keep" ? "Keep my set" : `Continue with ${PRESET_INFO[preset].label}`,
+        busy: "Saving…",
+        onClick: savePreset,
+      },
+    },
+    capture: {
+      title: "Get one thing off your mind",
+      lead: "Whatever is nagging at you goes into the inbox first, so it stops pulling at your attention. You sort it later.",
+      body: <CaptureStep value={note} onChange={setNote} saved={savedNote} layout={layout} shortcuts={shortcuts} why={captureWhy} />,
+      primary: {
+        label: note.trim() ? "Save to inbox" : "Continue",
+        busy: "Saving…",
+        onClick: saveNote,
+      },
+    },
+    done: {
+      title: "You're all set",
+      lead: "Here's where things are. The Guide on Today suggests what to do next, one step at a time.",
+      body: <DoneStep enabled={enabled} layout={layout} shortcuts={shortcuts} onPaths={() => finish("/paths")} pending={pending} />,
+      primary: {
+        label: "Open Today",
+        busy: "Opening…",
+        onClick: () => finish("/today"),
+      },
+    },
+  }
+
+  const frame = {
+    step,
+    steps,
+    index,
+    view: views[step],
+    pending,
+    heading,
+    onBack: back,
+    onJump: go,
+    onSkip: () => finish("/today"),
+  }
+  return layout === "phone" ? <PhoneFrame {...frame} /> : <DesktopFrame {...frame} />
+}
+
+// ── Frames ─────────────────────────────────────────────────────────────────
+
+type FrameProps = {
+  step: WelcomeStep
+  steps: WelcomeStep[]
+  index: number
+  view: StepView
+  pending: boolean
+  heading: React.RefObject<HTMLHeadingElement | null>
+  onBack: () => void
+  onJump: (step: WelcomeStep) => void
+  onSkip: () => void
+}
+
+function submit(view: StepView) {
+  return (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!view.primary.disabled) view.primary.onClick()
+  }
+}
+
+function Brand({ size = 40 }: { size?: number }) {
+  return <Image src="/icon-192.png" alt="" width={size} height={size} className="shrink-0 rounded-[28%] shadow-sm" priority />
+}
+
+/** Title and lead, animated in on each step (Reduce motion stills it). */
+function StepHeader({
+  step,
+  steps,
+  index,
+  view,
+  heading,
+  large,
+}: Pick<FrameProps, "step" | "steps" | "index" | "view" | "heading"> & {
+  large: boolean
+}) {
   return (
-    <section aria-labelledby="welcome-title" className="mx-auto grid max-w-lg gap-6 py-6 md:py-12">
-      <p className="text-sm font-medium text-muted-foreground" aria-live="polite">
-        Step {index + 1} of {visible.length}
+    <header className="grid gap-3">
+      <p className="text-sm font-medium text-primary">
+        {step === "done" ? (
+          <span className="inline-flex items-center gap-1.5">
+            <Check className="size-4" aria-hidden /> Done
+          </span>
+        ) : (
+          `Step ${index + 1} of ${steps.length}`
+        )}
       </p>
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        id="welcome-title"
+        className={cn("font-heading font-semibold tracking-tight outline-none", large ? "text-3xl md:text-4xl" : "text-2xl md:text-3xl")}
+      >
+        {view.title}
+      </h1>
+      <p className="max-w-prose text-muted-foreground">{view.lead}</p>
+    </header>
+  )
+}
 
-      {step === "welcome" && (
-        <div className="grid gap-5">
-          <h1 id="welcome-title" className="font-heading text-3xl font-semibold tracking-tight">
-            Welcome to TimeTracker
-          </h1>
-          <p className="text-muted-foreground">
-            A calm place for your day: what you plan, what you do, and how your time really went. The Guide on Today suggests what to do next, based on
-            your own data and the research behind it.
-          </p>
-          <p className="text-muted-foreground">Nothing here is required. You can change anything later in Settings.</p>
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={next}>Start</Button>
+function DesktopFrame({ step, steps, index, view, pending, heading, onBack, onJump, onSkip }: FrameProps) {
+  return (
+    <main className="grid min-h-dvh place-items-center p-6 lg:p-10">
+      <form
+        onSubmit={submit(view)}
+        aria-labelledby="welcome-title"
+        className="glass-surface grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border bg-card md:grid-cols-[15rem_minmax(0,1fr)]"
+        style={{ minHeight: "min(42rem, calc(100dvh - 5rem))" }}
+      >
+        <aside className="flex flex-col gap-8 border-b border-border bg-background/25 p-6 md:border-r md:border-b-0 lg:p-7">
+          <div className="flex items-center gap-3">
+            <Brand />
+            <div className="grid">
+              <span className="font-heading font-semibold">TimeTracker</span>
+              <span className="text-xs text-muted-foreground">Getting started</span>
+            </div>
           </div>
-        </div>
-      )}
 
-      {step === "presets" && (
-        <div className="grid gap-5">
-          <h1 id="welcome-title" className="font-heading text-2xl font-semibold tracking-tight">
-            How much should be switched on?
-          </h1>
-          <p className="text-sm text-muted-foreground">Every feature has its own switch in Settings › Features, so this is only a starting point.</p>
-          <fieldset className="grid gap-3">
-            <legend className="sr-only">Feature preset</legend>
-            {PRESETS.map((p) => (
-              <label
-                key={p.key}
-                className={`glass-surface grid cursor-pointer gap-1 rounded-xl border p-4 ${preset === p.key ? "border-primary" : "border-border"}`}
-              >
-                <span className="flex items-center gap-3">
-                  <input type="radio" name="preset" value={p.key} checked={preset === p.key} onChange={() => setPreset(p.key)} className="size-4 accent-primary" />
-                  <span className="font-medium">{p.label}</span>
-                </span>
-                <span className="pl-7 text-sm text-muted-foreground">{p.description}</span>
-              </label>
-            ))}
-          </fieldset>
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={choosePreset} disabled={pending}>
-              {pending ? "Saving…" : "Continue"}
-            </Button>
-            <Button variant="ghost" onClick={next} disabled={pending}>
-              Keep what I have
-            </Button>
+          <ol aria-label="Steps" className="grid gap-1">
+            {steps.map((s, i) => {
+              const current = s === step
+              const done = i < index
+              return (
+                <li key={s}>
+                  <button
+                    type="button"
+                    onClick={() => onJump(s)}
+                    // Only steps you've passed can be revisited; forward is always through Continue, so nothing is skipped unsaved.
+                    disabled={!done || pending}
+                    aria-current={current ? "step" : undefined}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
+                      current ? "bg-primary/12 font-medium text-foreground" : done ? "text-foreground hover:bg-accent" : "text-muted-foreground",
+                      "disabled:cursor-default",
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums",
+                        current && "border-primary bg-primary text-primary-foreground",
+                        done && "border-primary/50 text-primary",
+                        !current && !done && "border-border",
+                      )}
+                    >
+                      {done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
+                    </span>
+                    {STEP_LABELS[s]}
+                    {done && <span className="sr-only">(done, go back)</span>}
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+
+          <div className="mt-auto grid gap-2 text-xs text-muted-foreground">
+            <p>Choices save as you go. Nothing here is required.</p>
+            {step !== "done" && (
+              <button type="button" onClick={onSkip} disabled={pending} className="w-fit underline underline-offset-4 hover:text-foreground">
+                Skip setup
+              </button>
+            )}
           </div>
-        </div>
-      )}
+        </aside>
 
-      {step === "capture" && (
-        <form
-          className="grid gap-5"
-          onSubmit={(e) => {
-            e.preventDefault()
-            saveCapture()
-          }}
+        <section className="flex min-w-0 flex-col p-7 lg:p-10">
+          <div key={step} className="flex flex-1 flex-col gap-7 duration-300 animate-in fade-in slide-in-from-bottom-2">
+            <StepHeader step={step} steps={steps} index={index} view={view} heading={heading} large={step === "hello"} />
+            {view.body}
+          </div>
+          <footer className="mt-8 flex items-center gap-3 border-t border-border pt-6">
+            {index > 0 && step !== "done" && (
+              <Button type="button" variant="ghost" onClick={onBack} disabled={pending} className="h-10 px-3">
+                <ArrowLeft aria-hidden /> Back
+              </Button>
+            )}
+            <Button type="submit" disabled={pending || view.primary.disabled} className="ml-auto h-11 min-w-36 px-5 text-base">
+              {pending && view.primary.busy ? view.primary.busy : view.primary.label}
+              {!pending && <ArrowRight aria-hidden />}
+            </Button>
+          </footer>
+        </section>
+      </form>
+    </main>
+  )
+}
+
+function PhoneFrame({ step, steps, index, view, pending, heading, onBack, onSkip }: FrameProps) {
+  return (
+    <form onSubmit={submit(view)} aria-labelledby="welcome-title" className="glass-surface flex min-h-dvh flex-col bg-card">
+      <div className="flex items-center gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
+        {index > 0 && step !== "done" ? (
+          <button
+            type="button"
+            onClick={onBack}
+            disabled={pending}
+            aria-label="Back"
+            className="flex size-11 items-center justify-center rounded-full hover:bg-accent"
+          >
+            <ArrowLeft className="size-5" aria-hidden />
+          </button>
+        ) : (
+          <span className="flex size-11 items-center justify-center">
+            <Brand size={30} />
+          </span>
+        )}
+        <div
+          role="progressbar"
+          aria-label="Welcome progress"
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-valuenow={index + 1}
+          aria-valuetext={`Step ${index + 1} of ${steps.length}: ${STEP_LABELS[step]}`}
+          className="flex flex-1 gap-1.5 px-1"
         >
-          <h1 id="welcome-title" className="font-heading text-2xl font-semibold tracking-tight">
-            Try capturing something
-          </h1>
-          <p className="text-muted-foreground">
-            Anything on your mind goes into the inbox first, so it doesn&apos;t pull you away from what you&apos;re doing. Sort it later.
-          </p>
-          <label className="grid gap-2 text-sm font-medium" htmlFor="welcome-capture">
-            Something to remember
-            <Input id="welcome-capture" value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. call the dentist" autoComplete="off" />
-          </label>
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
-              {text.trim() ? "Save and continue" : "Continue"}
-            </Button>
-            <Button variant="ghost" onClick={next} disabled={pending}>
-              Skip
-            </Button>
-          </div>
-        </form>
-      )}
-
-      {step === "done" && (
-        <div className="grid gap-5">
-          <h1 id="welcome-title" className="font-heading text-2xl font-semibold tracking-tight">
-            You&apos;re set
-          </h1>
-          <ul className="grid list-disc gap-2 pl-5 text-muted-foreground">
-            <li>
-              <span className="text-foreground">Today</span> brings your schedule, tasks, habits and the Guide together. Customize rearranges it.
-            </li>
-            <li>
-              <span className="text-foreground">Settings</span> changes features, themes and your day&apos;s hours.
-            </li>
-            <li>
-              <span className="text-foreground">Notifications</span> are off until you turn them on in Settings › Notifications.
-            </li>
-          </ul>
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={finish} disabled={pending}>
-              {pending ? "Opening…" : "Open Today"}
-            </Button>
-          </div>
+          {steps.map((s, i) => (
+            <span key={s} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-300", i <= index ? "bg-primary" : "bg-muted")} />
+          ))}
         </div>
-      )}
+        {step !== "done" ? (
+          <button
+            type="button"
+            onClick={onSkip}
+            disabled={pending}
+            className="h-11 rounded-full px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            Skip
+          </button>
+        ) : (
+          <span className="w-11" />
+        )}
+      </div>
 
-      {step !== "done" && (
-        <button
-          type="button"
-          className="justify-self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-          onClick={finish}
-          disabled={pending}
-        >
-          Skip the welcome
-        </button>
-      )}
-    </section>
+      <main className="flex-1 px-5 pt-4 pb-8">
+        <div key={step} className="grid gap-6 duration-300 animate-in fade-in slide-in-from-right-3">
+          <StepHeader step={step} steps={steps} index={index} view={view} heading={heading} large={step === "hello"} />
+          {view.body}
+        </div>
+      </main>
+
+      <div className="sticky bottom-0 z-10 border-t border-border bg-popover px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <Button type="submit" disabled={pending || view.primary.disabled} className="h-12 w-full text-base">
+          {pending && view.primary.busy ? view.primary.busy : view.primary.label}
+        </Button>
+      </div>
+    </form>
   )
 }

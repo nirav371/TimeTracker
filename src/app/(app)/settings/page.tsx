@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
-import { LockKeyhole } from "lucide-react"
+import Link from "next/link"
+import { LockKeyhole, Sparkles } from "lucide-react"
 import { PageHeader } from "@/components/shared"
 import { SegmentLinks } from "@/components/segment-links"
 import { Button } from "@/components/ui/button"
@@ -76,6 +77,18 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               </CardContent>
             </Card>
           )}
+          <Card className="self-start">
+            <CardHeader>
+              <CardTitle>Getting started</CardTitle>
+              <CardDescription>The short welcome from your first visit: your day, a theme, how much to switch on and a first note.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="outline" nativeButton={false} render={<Link href="/welcome" />}>
+                <Sparkles />
+                Replay the welcome
+              </Button>
+            </CardContent>
+          </Card>
           {gateConfigured() && (
             <Card className="self-start">
               <CardHeader>
