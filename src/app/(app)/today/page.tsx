@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 import { DashboardBoard, type BoardSlot } from "@/features/today/components/dashboard-board"
 import { getLayout } from "@/features/settings/appearance"
+import { getSettings } from "@/features/settings/queries"
 import { loadToday } from "@/features/today/data"
 import { WIDGET_RENDERERS } from "@/features/today/widgets"
 import { featureLabel } from "@/lib/features"
@@ -37,6 +39,8 @@ function TodayHeader({ date, greeting, summary }: { date: string; greeting: stri
 
 export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const params = await searchParams
+  // A first visit goes through the welcome once; it never opens again after that.
+  if (!(await getSettings()).prefs.welcome.done) redirect("/welcome")
   const layout = await getLayout()
   const data = await loadToday(layout)
   const { blocks, habits, habitsMet, focusTasks, widgets, enabled, settings, now, tz, today } = data

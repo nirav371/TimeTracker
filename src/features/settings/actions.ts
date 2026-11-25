@@ -60,3 +60,8 @@ export async function reorderCategories(ids: string[]) {
 export async function updateMoney(input: MoneyPrefs) {
   return runCommand(commands.updateMoney, input)
 }
+
+/** Ends the first-visit welcome so Today opens normally from now on. */
+export async function completeWelcome() {
+  return runCommand(commands.completeWelcome, {})
+}

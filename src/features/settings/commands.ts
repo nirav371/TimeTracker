@@ -120,6 +120,19 @@ export const updateMoney = defineCommand({
   },
 })
 
+export const completeWelcome = defineCommand({
+  name: "settings.completeWelcome",
+  title: "Finish the welcome",
+  description: "Marks the first-visit welcome as done, so it no longer opens on Today. The welcome page stays reachable.",
+  kind: "write",
+  input: z.object({}),
+  run: async () => {
+    const sql = getSql()
+    await sql`update settings set prefs = jsonb_set(prefs, '{welcome}', ${sql.json({ done: true })}), updated_at = now() where id = 1`
+    return null
+  },
+})
+
 // ── Categories ──────────────────────────────────────────────────────────────
 
 export const categoryFields = z.object({
@@ -232,6 +245,7 @@ export const SETTINGS_COMMANDS = [
   updateAppearance,
   updateDashboard,
   updateMoney,
+  completeWelcome,
   createCategory,
   updateCategory,
   setCategoryArchived,

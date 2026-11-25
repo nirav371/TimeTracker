@@ -139,14 +139,41 @@ export const notificationsInput = z.object({
     .transform((list) => [...new Set(list)].sort()),
 })
 
+/** The first-visit welcome: once done it stops opening on Today (the page stays reachable). */
+export type WelcomePrefs = { done: boolean }
+export const DEFAULT_WELCOME: WelcomePrefs = { done: false }
+
+const welcomeSchema = z.object({ done: z.boolean().catch(false) }).catch(DEFAULT_WELCOME)
+
 // Each group carries its own .catch(), so a missing or broken group falls back
 // on its own and never resets the others.
 const prefsSchema = z
-  .object({ appearance: appearanceSchema, dashboard: dashboardSchema, quotes: quotesSchema, money: moneySchema, notifications: notificationsSchema })
-  .catch({ appearance: DEFAULT_APPEARANCE, dashboard: DEFAULT_DASHBOARDS, quotes: DEFAULT_QUOTES, money: DEFAULT_MONEY, notifications: DEFAULT_NOTIFICATIONS })
+  .object({
+    appearance: appearanceSchema,
+    dashboard: dashboardSchema,
+    quotes: quotesSchema,
+    money: moneySchema,
+    notifications: notificationsSchema,
+    welcome: welcomeSchema,
+  })
+  .catch({
+    appearance: DEFAULT_APPEARANCE,
+    dashboard: DEFAULT_DASHBOARDS,
+    quotes: DEFAULT_QUOTES,
+    money: DEFAULT_MONEY,
+    notifications: DEFAULT_NOTIFICATIONS,
+    welcome: DEFAULT_WELCOME,
+  })
 
 export type Appearance = typeof DEFAULT_APPEARANCE
-export type Prefs = { appearance: Appearance; dashboard: Dashboards; quotes: QuotePrefs; money: MoneyPrefs; notifications: NotificationPrefs }
+export type Prefs = {
+  appearance: Appearance
+  dashboard: Dashboards
+  quotes: QuotePrefs
+  money: MoneyPrefs
+  notifications: NotificationPrefs
+  welcome: WelcomePrefs
+}
 
 export function parsePrefs(raw: unknown): Prefs {
   return prefsSchema.parse(raw ?? {}) as Prefs
